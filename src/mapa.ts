@@ -1,5 +1,6 @@
 import maplibregl, { type Map as Mapa } from 'maplibre-gl';
 import { esc, inteiro, km, metros, semAcento } from './formato';
+import { chaveBacia, faixaMeses, periodo, resumirBacias, type Bacia2027 } from './bacias2027';
 
 type PropsBairro = { nome: string; regiao: string; rede_m: number; ligacoes: number; logradouros: number; centro: [number, number] };
 type FC = GeoJSON.FeatureCollection<GeoJSON.Geometry, PropsBairro>;
@@ -202,6 +203,8 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   // "Perto de mim": a localização fica só no aparelho; nada é enviado a servidor
   const geo_ = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true, timeout: 15000 }, fitBoundsOptions: { maxZoom: 15.5 }, showAccuracyCircle: false });
   mapa.addControl(geo_, 'top-right');
+  // o MapLibre só dá nome ao botão depois de checar o suporte (assíncrono): nomear já, para leitores de tela
+  tela.querySelector('.maplibregl-ctrl-geolocate')?.setAttribute('aria-label', 'Perto de mim');
 
   // a atribuição começa recolhida (o botão "i" abre), para não cobrir o mapa no celular
   mapa.once('load', () => tela.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
@@ -353,10 +356,14 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   const R = 6371000, rad = Math.PI / 180;
   const comp = (c: number[][]) => c.slice(1).reduce((s, q, i) => { const p = c[i]; return s + R * rad * Math.hypot((q[0] - p[0]) * Math.cos(p[1] * rad), q[1] - p[1]); }, 0);
 
-  const [painel, comunidadesFC] = await Promise.all([
-    fetch('/dados/painel.json').then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ executado: { rede_m: number }; por_bacia: { bacia: string; rede_m: number }[] } | null>,
+  const [painel, comunidadesFC, dados] = await Promise.all([
+    fetch('/dados/painel.json').then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ executado: { rede_m: number }; por_bacia: { bacia: string; rede_m: number; ligacoes: number }[] } | null>,
     fetch('/dados/comunidades.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<GeoJSON.FeatureCollection | null>,
+    fetch('/dados/universalizacao.json').then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<{ ano2: { meses: string[]; cronograma: Parameters<typeof resumirBacias>[1]; logradouros: Parameters<typeof resumirBacias>[2] } } | null>,
   ]);
+  const meses2027 = dados?.ano2.meses ?? [];
+  const bacias2027: Bacia2027[] = dados ? resumirBacias(meses2027, dados.ano2.cronograma, dados.ano2.logradouros) : [];
+  const teto2027 = Math.max(1, ...bacias2027.flatMap((b) => b.porMes));
   const areasBairro = areas(geo.features), areasCom = areas(comunidadesFC?.features ?? []);
   const trechos: Trecho[] = [];
   for (const f of obra?.features ?? []) {
@@ -429,6 +436,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
         <optgroup label="Comunidades">${nomesCom.map((x) => `<option value="comunidade:${esc(x)}">${esc(x)}</option>`).join('')}</optgroup>
       </select>
     </label>
+    <section class="ficha" id="ficha-bacia" aria-live="polite" hidden></section>
     <p class="legenda__titulo">Situação da obra <span class="legenda__onde" id="onde-km"></span></p>
     <ul class="legenda__itens situacao">${SITS.map((s) => `<li><button type="button" class="sit" data-sit="${s}" aria-pressed="true">${DESENHO[s]}<span>${NOME_SIT[s]}</span><strong data-km="${s}"></strong></button></li>`).join('')}</ul>
     <p class="secao__nota legenda__medido" id="medido"></p>
@@ -472,7 +480,8 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     legenda.querySelector('#onde-km')!.textContent = onde();
     // o traçado marca a situação depois da medição: dizer quanto já foi medido evita a leitura de que a obra "encolheu"
     const medido = !est.soCom && (tipo === '' ? painel?.executado.rede_m : tipo === 'bacia' ? painel?.por_bacia.find((b) => b.bacia === nome)?.rede_m : undefined);
-    legenda.querySelector('#medido')!.textContent = medido ? `Medido na obra: ${km(medido)}. O traçado é marcado depois, por isso mostra menos.` : '';
+    legenda.querySelector('#medido')!.textContent = !medido ? '' : tipo === 'bacia' ? 'O traçado é marcado depois da medição, por isso mostra menos.' : `Medido na obra: ${km(medido)}. O traçado é marcado depois, por isso mostra menos.`;
+    fichaBacia(tipo === 'bacia' ? nome : '');
     const soCom = legenda.querySelector<HTMLButtonElement>('[data-so-com]')!;
     soCom.setAttribute('aria-pressed', String(est.soCom));
     // a camada de comunidades não tem botão próprio: aparece com o filtro de comunidades ou ao ir para uma comunidade
@@ -515,6 +524,33 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     const bx = pts.length ? caixaDe(pts) : [o, s, l, n];
     mapa.fitBounds([[bx[0], bx[1]], [bx[2], bx[3]]], { padding: 50, maxZoom: 16, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1800 });
   }
+  /** Ficha da bacia escolhida: o que já foi feito (painel) e o que vem em 2027 (cronograma). */
+  function fichaBacia(nome: string) {
+    const ficha = legenda.querySelector<HTMLElement>('#ficha-bacia')!;
+    ficha.hidden = !nome;
+    if (!nome) { ficha.replaceChildren(); return; }
+    const k = chaveBacia(nome);
+    const feito = painel?.por_bacia.find((b) => chaveBacia(b.bacia) === k);
+    const vem = bacias2027.find((b) => chaveBacia(b.bacia) === k);
+    const ruas = vem?.ruas ?? [];
+    const exemplos = ruas.slice(0, 3);
+    ficha.innerHTML = `<h3 class="ficha__titulo">Bacia ${esc(nome)}</h3>
+      <dl class="ficha__linhas">
+        <div><dt>Feito até agora</dt><dd>${feito ? `<strong>${esc(km(feito.rede_m))}</strong> de rede e ${esc(inteiro(feito.ligacoes))} ligações, medidos na obra` : 'Sem rede medida no painel'}</dd></div>
+        <div><dt>Em 2027</dt><dd>${vem ? `<strong>${esc(km(vem.rede))}</strong> de rede e ${esc(inteiro(vem.ligacoes))} ligações, ${esc(periodo(vem.ativos))}${faixaMeses(meses2027, meses2027.map(() => 0), 1, true)}${faixaMeses(meses2027, vem.porMes, teto2027)}` : 'Sem obra no cronograma de 2027'}</dd></div>
+        ${exemplos.length ? `<div><dt>Ruas previstas</dt><dd>${exemplos.map(esc).join(', ')}${ruas.length > 3 ? ` e mais ${ruas.length - 3}` : ''}. <a href="/numeros?lista=2027&amp;bacia=${encodeURIComponent(vem!.bacia)}#ruas">Ver todas</a></dd></div>` : ''}
+      </dl>`;
+  }
+  // a home pode pedir um lugar (ex.: o calendário de 2027 leva à bacia)
+  window.addEventListener('ir-para', (e) => {
+    const pedido = (e as CustomEvent<string>).detail;
+    const [tipo, nome] = partes(pedido);
+    const opc = [...sel.options].find((o) => o.value === pedido || (tipo === 'bacia' && o.value.startsWith('bacia:') && chaveBacia(o.value.slice(6)) === chaveBacia(nome)));
+    if (!opc) return;
+    est.lugar = opc.value; aplicar(true); levarAoMapa();
+    // no celular a ficha fica na folha de filtros: abre junto, com o mapa visível acima
+    if (getComputedStyle(botaoFiltros).display !== 'none') folha(true);
+  });
   // no celular os filtros abrem numa folha sobre o mapa; o botão mostra quantos estão ativos
   const botaoFiltros = document.createElement('button');
   botaoFiltros.type = 'button';

@@ -3,6 +3,7 @@ import { barrasHorizontais, barrasMensais, curvaAcumulada, desenharTubo, tetoBon
 import { dataBr, decimal, esc, inteiro, km, mesLongo, metros, reais, semAcento } from './formato';
 import type { Dados, Painel, Servico } from './tipos';
 import { compartilharCartao } from './cartao';
+import { faixaMeses, periodo, resumirBacias } from './bacias2027';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** As duas páginas (início e /numeros) usam este mesmo arquivo: cada bloco só roda se a página o tiver. */
@@ -552,13 +553,30 @@ function resumo2027(d: Dados) {
   const soma = (s: Servico, b?: string) => cron.filter((c) => c.servico === s && (!b || c.bacia === b)).reduce((a, c) => a + (c.quantidade ?? 0), 0);
   const bacias = [...new Set(cron.map((c) => c.bacia))].filter((b) => soma('rede', b) > 0);
   $('frase-2027').innerHTML = `A concessionária prevê mais <strong>${esc(km(soma('rede')))}</strong> de rede coletora e ${esc(inteiro(soma('ligacoes')))} ligações de imóveis em 2027, em ${bacias.length} bacias.`;
-  barrasHorizontais($('bacias-2027'), bacias.map((b) => {
-    const ativos = d.ano2.meses.filter((m) => cron.some((c) => c.bacia === b && c.servico === 'rede' && c.mes === m && (c.quantidade ?? 0) > 0));
-    return {
-      nome: b, valor: soma('rede', b),
-      dica: `<strong>${esc(b)}</strong><div>${esc(km(soma('rede', b)))} de rede</div><div>${esc(inteiro(soma('ligacoes', b)))} ligações</div>${ativos.length ? `<div>De ${esc(mesLongo(ativos[0]))} a ${esc(mesLongo(ativos.at(-1)!))}</div>` : ''}`,
-    };
-  }).sort((a, b) => b.valor - a.valor), (v) => km(v));
+  calendario2027(d);
+}
+
+/** Calendário de 2027: uma linha por bacia, com os meses de obra de rede; mais forte = mais rede no mês. */
+function calendario2027(d: Dados) {
+  const meses = d.ano2.meses;
+  const bacias = resumirBacias(meses, d.ano2.cronograma, d.ano2.logradouros)
+    .sort((a, b) => a.ativos[0].localeCompare(b.ativos[0]) || b.rede - a.rede);
+  const teto = Math.max(...bacias.flatMap((b) => b.porMes));
+  const alvo = $('bacias-2027');
+  alvo.className = 'calendario';
+  alvo.innerHTML = `<table>
+    <caption class="visualmente-oculto">Meses com obra de rede coletora prevista em 2027, por bacia</caption>
+    <thead><tr><th scope="col">Bacia</th><th scope="col"><span class="visualmente-oculto">Meses de obra</span>${faixaMeses(meses, meses.map(() => 0), 1, true)}</th><th scope="col" class="n">Rede</th></tr></thead>
+    <tbody>${bacias.map((b) => `<tr>
+      <th scope="row"><button type="button" class="calendario__bacia" data-bacia="${esc(b.bacia)}" aria-label="Ver a bacia ${esc(b.bacia)} no mapa">${esc(b.bacia)}</button></th>
+      <td><span class="visualmente-oculto">${esc(periodo(b.ativos))}</span>${faixaMeses(meses, b.porMes, teto)}</td>
+      <td class="n">${esc(km(b.rede))}</td></tr>`).join('')}</tbody>
+  </table>
+  <p class="calendario__nota">Toque numa bacia para ver no mapa o que já foi feito e o que vem. Quanto mais forte o mês, mais rede prevista.</p>`;
+  alvo.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-bacia]');
+    if (b) window.dispatchEvent(new CustomEvent('ir-para', { detail: `bacia:${b.dataset.bacia}` }));
+  });
 }
 
 /** Números: bairros e estações de tratamento em listas simples. */

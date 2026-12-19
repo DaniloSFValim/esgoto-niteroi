@@ -1,4 +1,4 @@
-"""Gera os dados do site a partir das planilhas do Ofício DIR nº 568/2026.
+"""Gera os dados do site a partir das planilhas enviadas pela concessionária.
 
 Uso:  python3 -I scripts/gerar_dados.py
 Lê:   dados-fonte/anexo2-produto-I.xlsx, dados-fonte/anexo4-produto-II.xlsx,
@@ -23,19 +23,15 @@ FONTE = RAIZ / "dados-fonte"
 SAIDA = RAIZ / "public" / "dados"
 
 RELATORIO = {
-    "oficio": "Ofício DIR nº 568/2026",
-    "data": "2026-12-18",
-    "referencia": "Ofício C.G.S.C. nº 1-013/2026",
     "concessionaria": "Águas de Niterói",
-    "destinatario": "ION – Coordenadoria de Gestão dos Serviços Concedidos",
-    "gerado_em": "2026-12-19",  # data em que estes dados foram publicados; atualize junto com o ofício
+    "gerado_em": "2026-12-19",  # data em que estes dados foram publicados; atualize a cada nova planilha
 }
 
 # Rede instalada por mês em 2027, conforme os relatórios de execução da concessionária.
 # Exemplo: [{"mes": "2027-01", "rede_m": 4100.5}]
 REALIZADO_2027 = []
 
-# Status das 6 regiões priorizadas, transcrito do ofício (págs. 4 a 9).
+# Status das 6 regiões priorizadas, informado pela concessionária.
 REGIOES = [
     {"nome": "Santa Bárbara", "bacia": "Sapê", "situacao": "Concluído", "rede_m": 4372.95, "elevatorias": 3, "recalque_m": 156.55, "ligacoes": 411, "obs": ""},
     {"nome": "Maceió", "bacia": "Icaraí", "situacao": "Em andamento", "rede_m": 4943.6, "elevatorias": 1, "recalque_m": 387.5, "ligacoes": 543, "obs": ""},
@@ -99,7 +95,7 @@ def centro(geom):
     return [round(x, 5), round(y, 5)]
 
 
-# ---------------------------------------------------------------- Ano I (Anexo 2)
+# ---------------------------------------------------------------- Ano I (executado)
 wb = openpyxl.load_workbook(FONTE / "anexo2-produto-I.xlsx", data_only=True)
 
 resumo = {}
@@ -156,7 +152,7 @@ for r in wb["Financeiro"].iter_rows(min_row=3, values_only=True):
                      "rede": num(r[1]), "recalque": num(r[2]), "ligacoes": num(r[3]), "elevatorias": num(r[4])})
 total_fin_ano1 = round(sum(sum(v for k, v in g.items() if k != "grupo") for g in fin_ano1), 2)
 
-# ---------------------------------------------------------------- 2027 (Anexo 4)
+# ---------------------------------------------------------------- 2027 (previsto)
 wb2 = openpyxl.load_workbook(FONTE / "anexo4-produto-II.xlsx", data_only=True)
 
 previstos = []
@@ -236,10 +232,10 @@ assert abs(tot_rede_2027 - 90741) < 1, tot_rede_2027
 # ---------------------------------------------------------------- observações sobre os dados
 dup = [p for p in previstos if p["possivel_repeticao_de"]]
 observacoes = [
-    "Os números são os informados pela concessionária no ofício e nas planilhas anexas, sem correção pela Prefeitura.",
+    "Os números são os informados pela concessionária, sem correção pela Prefeitura.",
     "Os valores em reais são estimativas da concessionária: quantidade multiplicada por um preço unitário fixo por serviço, igual em todas as bacias. Não são custo apurado.",
-    "O planejamento de 2027 pode mudar durante a execução, por interferências com outras redes, mobilidade urbana ou logística, conforme o próprio ofício.",
-    "A Travessa Vale Feliz (414,45 m de rede, 91 ligações) aparece tanto em condomínios quanto em comunidades, e o Condomínio Fazendinha (650 m de recalque, 1 elevatória) aparece em logradouros públicos e em condomínios. Os totais do ofício podem contar esses itens duas vezes.",
+    "O planejamento de 2027 pode mudar durante a execução, por interferências com outras redes, mobilidade urbana ou logística, segundo a concessionária.",
+    "A Travessa Vale Feliz (414,45 m de rede, 91 ligações) aparece tanto em condomínios quanto em comunidades, e o Condomínio Fazendinha (650 m de recalque, 1 elevatória) aparece em logradouros públicos e em condomínios. Os totais da concessionária podem contar esses itens duas vezes.",
     "A linha \"Comunidades\" da bacia Icaraí soma 3.068,82 m de rede sem indicar logradouro nem bairro.",
     f"A lista de logradouros previstos para 2027 traz {len(previstos)} nomes, dos quais {len(dup)} parecem repetir outro nome da mesma bacia com grafia diferente (por exemplo, \"Travessa\" e \"Tv.\"). A lista não informa quantidade por logradouro.",
     "O mapa mostra a rede executada pelo bairro informado na planilha. Itens sem bairro oficial (\"Condominio\", \"Comunidade\", \"Atalaia\", \"Comunidade Maruí\") ficam fora do mapa, mas estão na lista e nos totais.",

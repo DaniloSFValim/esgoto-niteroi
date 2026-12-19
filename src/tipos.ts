@@ -15,7 +15,7 @@ export type Servico = 'rede' | 'ligacoes' | 'recalque' | 'elevatorias';
 export type Celula = { bacia: string; servico: Servico; mes: string; quantidade: number | null; valor: number | null };
 
 export type Dados = {
-  relatorio: { oficio: string; data: string; referencia: string; concessionaria: string; destinatario: string; gerado_em: string };
+  relatorio: { concessionaria: string; gerado_em: string };
   ano1: {
     periodo: string;
     resumo: Record<string, Totais>;

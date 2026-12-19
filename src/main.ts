@@ -87,8 +87,8 @@ async function iniciar() {
   desenharTubo($('tubo'), total1.rede_m!, soma2('rede'));
   $('carimbo').innerHTML = [
     ['Concessionária', r.concessionaria],
-    ['Documento', r.oficio],
-    ['Data', dataBr(r.data)],
+    ['Publicação', 'SECONSER'],
+    ['Atualizado em', dataBr(r.gerado_em)],
     ['Período', 'nov/2025 a dez/2027'],
   ].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
 
@@ -110,7 +110,7 @@ async function iniciar() {
     <caption>Primeiro ano: ${esc(d.ano1.periodo.toLowerCase())}, executado e informado pela concessionária. 2027: cronograma previsto. Valor estimado é a quantidade multiplicada por um preço unitário fixo da concessionária, não o custo apurado da obra.</caption>`;
 
   /* ---------- primeiro ano */
-  $('ano1-periodo').textContent = `${d.ano1.periodo}, segundo o ${r.oficio}.`;
+  $('ano1-periodo').textContent = `${d.ano1.periodo}, segundo a ${r.concessionaria}.`;
 
   $('tabela-regioes').innerHTML = `
     <thead><tr><th>Região</th><th>Bacia</th><th>Situação</th><th class="n">Rede</th><th class="n">Ligações</th><th class="n">Elevatórias</th><th class="n">Recalque</th></tr></thead>
@@ -296,8 +296,7 @@ async function iniciar() {
   renderRuas();
 
   /* ---------- dados */
-  $('fonte').textContent = `Fonte: ${r.concessionaria}, ${r.oficio}, de ${dataBr(r.data)}, em resposta ao ${r.referencia}, e planilhas anexas (Anexos 2 e 4). Dados atualizados em ${dataBr(r.gerado_em)}.`;
-  $('rodape-oficio').textContent = `${r.oficio} (${dataBr(r.data)})`;
+  $('fonte').textContent = `Fonte: ${r.concessionaria} (concessionária). Dados atualizados em ${dataBr(r.gerado_em)}.`;
   $('observacoes').innerHTML = d.observacoes.map((o) => `<li>${esc(o)}</li>`).join('');
 }
 

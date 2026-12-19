@@ -296,7 +296,7 @@ async function iniciar() {
   renderRuas();
 
   /* ---------- dados */
-  $('fonte').textContent = `Fonte: ${r.concessionaria} (concessionária). Dados atualizados em ${dataBr(r.gerado_em)}.`;
+  $('fonte').textContent = `Fonte: dados enviados oficialmente pela ${r.concessionaria} (concessionária) à Prefeitura de Niterói. Dados atualizados em ${dataBr(r.gerado_em)}.`;
   $('observacoes').innerHTML = d.observacoes.map((o) => `<li>${esc(o)}</li>`).join('');
 }
 

@@ -1,7 +1,7 @@
 import './style.css';
-import { acumulado, barrasHorizontais, barrasMensais, desenharTubo, tetoBonito, type Serie } from './graficos';
+import { barrasHorizontais, barrasMensais, curvaAcumulada, desenharTubo, tetoBonito, type Serie } from './graficos';
 import { dataBr, decimal, esc, inteiro, km, mesLongo, metros, reais, semAcento } from './formato';
-import type { Dados, Servico } from './tipos';
+import type { Dados, Painel, Servico } from './tipos';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -75,7 +75,10 @@ function gravarEstado(e: Estado) {
 }
 
 async function iniciar() {
-  const d: Dados = await fetch('/dados/universalizacao.json').then((r) => r.json());
+  const [d, painel] = await Promise.all([
+    fetch('/dados/universalizacao.json').then((r) => r.json() as Promise<Dados>),
+    fetch('/dados/painel.json').then((r) => (r.ok ? (r.json() as Promise<Painel>) : null)).catch(() => null),
+  ]);
   const r = d.relatorio;
   const total1 = d.ano1.resumo['TOTAL'];
   const cron = d.ano2.cronograma;
@@ -84,12 +87,29 @@ async function iniciar() {
   const valor2027 = cron.reduce((a, c) => a + (c.valor ?? 0), 0);
 
   /* ---------- abertura */
-  desenharTubo($('tubo'), total1.rede_m!, soma2('rede'));
+  if (painel) {
+    const feito = painel.executado.rede_m!, prog = painel.previsto_programa.rede_m!;
+    desenharTubo($('tubo'), feito, prog - feito, {
+      feito: `instalados até ${dataHoraBr(painel.atualizado_em).data}`,
+      previsto: `previstos no programa, até ${mesLongo(painel.fim_previsto)}`,
+      aria: `${km(feito)} de rede instalados de ${km(prog)} previstos no programa até ${mesLongo(painel.fim_previsto)}.`,
+      legenda: `Rede coletora em quilômetros. Traço cheio: instalada desde setembro de 2025. Tracejado: o que falta do programa. Cada círculo marca 10 km. Fonte: painel da concessionária, atualizado em ${dataHoraBr(painel.atualizado_em).data}.`,
+    });
+    andamento(painel, total1.rede_m!);
+  } else {
+    desenharTubo($('tubo'), total1.rede_m!, soma2('rede'), {
+      feito: 'instalados no primeiro ano', previsto: 'com o previsto para 2027',
+      aria: `${km(total1.rede_m!)} de rede instalados no primeiro ano e mais ${km(soma2('rede'))} previstos para 2027.`,
+      legenda: 'Rede coletora em quilômetros. Traço cheio: instalada de novembro de 2025 a dezembro de 2026. Tracejado: prevista para 2027. Cada círculo marca 10 km.',
+    });
+    $('andamento').hidden = true;
+  }
   $('carimbo').innerHTML = [
     ['Concessionária', r.concessionaria],
-    ['Documento', r.oficio],
-    ['Data', dataBr(r.data)],
-    ['Período', 'nov/2025 a dez/2027'],
+    ['Publicação', 'SECONSER'],
+    ...(painel
+      ? [['Painel atualizado em', dataHoraBr(painel.atualizado_em).data], ['Planilhas', `atualizadas em ${dataBr(r.gerado_em)}`]]
+      : [['Atualizado em', dataBr(r.gerado_em)], ['Período', 'nov/2025 a dez/2027']]),
   ].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
 
   /* ---------- quadro de quantidades */
@@ -110,7 +130,7 @@ async function iniciar() {
     <caption>Primeiro ano: ${esc(d.ano1.periodo.toLowerCase())}, executado e informado pela concessionária. 2027: cronograma previsto. Valor estimado é a quantidade multiplicada por um preço unitário fixo da concessionária, não o custo apurado da obra.</caption>`;
 
   /* ---------- primeiro ano */
-  $('ano1-periodo').textContent = `${d.ano1.periodo}, segundo o ${r.oficio}.`;
+  $('ano1-periodo').textContent = `${d.ano1.periodo}, segundo a ${r.concessionaria}.`;
 
   $('tabela-regioes').innerHTML = `
     <thead><tr><th>Região</th><th>Bacia</th><th>Situação</th><th class="n">Rede</th><th class="n">Ligações</th><th class="n">Elevatórias</th><th class="n">Recalque</th></tr></thead>
@@ -185,14 +205,6 @@ async function iniciar() {
     <tbody>${linhas.map((l) => `<tr><td>${esc(l.b)}</td><td class="n">${metros(l.rede)}</td><td class="n">${inteiro(l.lig)}</td><td class="n">${inteiro(l.elev)}</td><td class="n">${metros(l.rec)}</td><td class="n">${inteiro(l.n)}</td><td class="n">${reais(l.v)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td>Total</td><td class="n">${metros(tot.rede)}</td><td class="n">${inteiro(tot.lig)}</td><td class="n">${inteiro(tot.elev)}</td><td class="n">${metros(tot.rec)}</td><td class="n">${inteiro(tot.n)}</td><td class="n">${reais(tot.v)}</td></tr></tfoot>
     <caption>Logradouros: nomes distintos na lista da concessionária, sem contar grafias repetidas. Valor estimado: quantidade vezes preço unitário fixo, informado pela concessionária.</caption>`;
-
-  /* ---------- acompanhamento */
-  const prevMes = meses.map((m) => cron.filter((c) => c.servico === 'rede' && c.mes === m).reduce((a, c) => a + (c.quantidade ?? 0), 0));
-  const realMes = meses.map((m) => d.realizado_2027.find((x) => x.mes === m)?.rede_m ?? null);
-  acumulado($('grafico-acomp'), meses, prevMes, realMes);
-  $('acomp-aviso').textContent = d.realizado_2027.length
-    ? `Realizado atualizado até ${mesLongo(d.realizado_2027.at(-1)!.mes)}, conforme relatório da concessionária.`
-    : 'A linha do realizado aparece aqui a partir do primeiro relatório de execução de 2027 enviado pela concessionária.';
 
   /* ---------- ruas: filtros e ordem ficam no endereço, para compartilhar o link */
   const sel = $<HTMLSelectElement>('filtro-bacia');
@@ -296,11 +308,58 @@ async function iniciar() {
   renderRuas();
 
   /* ---------- dados */
-  $('fonte').textContent = `Fonte: ${r.concessionaria}, ${r.oficio}, de ${dataBr(r.data)}, em resposta ao ${r.referencia}, e planilhas anexas (Anexos 2 e 4). Dados atualizados em ${dataBr(r.gerado_em)}.`;
-  $('rodape-oficio').textContent = `${r.oficio} (${dataBr(r.data)})`;
+  $('fonte').textContent = `Fonte: dados enviados oficialmente pela ${r.concessionaria} (concessionária) à Prefeitura de Niterói. Dados atualizados em ${dataBr(r.gerado_em)}.`;
   $('observacoes').innerHTML = d.observacoes.map((o) => `<li>${esc(o)}</li>`).join('');
 }
 
+/** Hora do painel em Brasília (o painel informa em UTC). */
+function dataHoraBr(iso: string) {
+  const dt = new Date(iso);
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', ...o }).format(dt);
+  return { data: f({ day: '2-digit', month: '2-digit', year: 'numeric' }), hora: f({ hour: '2-digit', minute: '2-digit' }).replace(':', 'h') };
+}
+
+function andamento(p: Painel, redePlanilha: number) {
+  const quando = dataHoraBr(p.atualizado_em);
+  $('and-nota').innerHTML = `Números do <a href="${esc(p.link)}" rel="noopener" target="_blank">painel público da concessionária</a>, atualizado em ${esc(quando.data)} às ${esc(quando.hora)}. Esta página lê o painel todos os dias.`;
+  const itens: { nome: string; un: string; k: keyof Painel['executado'] }[] = [
+    { nome: 'Rede coletora', un: 'm', k: 'rede_m' },
+    { nome: 'Ligações de imóveis', un: 'un.', k: 'ligacoes' },
+    { nome: 'Linha de recalque', un: 'm', k: 'recalque_m' },
+    { nome: 'Estações elevatórias', un: 'un.', k: 'elevatorias' },
+  ];
+  $('regua').innerHTML = `
+    <thead><tr><th scope="col">Serviço</th><th scope="col" class="n">Executado</th><th scope="col" class="n">Previsto no programa</th><th scope="col">Avanço</th></tr></thead>
+    <tbody>${itens.map((i) => {
+      const a = p.executado[i.k] ?? 0, b = p.previsto_programa[i.k] ?? 0, pc = b ? (a / b) * 100 : 0;
+      return `<tr><th scope="row">${esc(i.nome)}<small class="un-m">${esc(i.un)}</small></th><td class="n">${inteiro(a)}</td><td class="n">${inteiro(b)}</td>
+        <td><span class="regua"><span class="regua__barra" aria-hidden="true"><span style="width:${Math.min(100, pc)}%"></span></span><span class="regua__pc">${esc(decimal(pc, 1))}%<small> de ${inteiro(b)}</small></span></span></td></tr>`;
+    }).join('')}</tbody>
+    <caption>Previsto no programa: total da universalização até ${esc(mesLongo(p.fim_previsto))}, segundo o painel.</caption>`;
+
+  const ult = [...p.mensal].reverse().find((x) => x.executado_m != null);
+  if (ult) {
+    const dif = ult.previsto_m - ult.executado_m!;
+    $('curva-texto').textContent = dif > 0
+      ? `Pelo cronograma da própria concessionária, deveriam estar prontos ${km(ult.previsto_m)} de rede até ${mesLongo(ult.mes)}. Foram executados ${km(ult.executado_m!)}, ${km(dif)} a menos (${decimal((ult.executado_m! / ult.previsto_m) * 100, 0)}% do previsto para o período).`
+      : `Até ${mesLongo(ult.mes)}, a rede executada (${km(ult.executado_m!)}) está igual ou acima do previsto no cronograma da concessionária (${km(ult.previsto_m)}).`;
+  }
+  curvaAcumulada($('grafico-curva'), p.mensal);
+  matchMedia('(max-width: 640px)').addEventListener('change', () => curvaAcumulada($('grafico-curva'), p.mensal));
+
+  const tot = p.por_bacia.reduce((a, b) => ({ r: a.r + b.rede_m, l: a.l + b.ligacoes, c: a.c + (b.recalque_m ?? 0) }), { r: 0, l: 0, c: 0 });
+  $('tabela-bacias-painel').innerHTML = `
+    <thead><tr><th scope="col">Bacia</th><th scope="col" class="n">Rede coletora</th><th scope="col" class="n">Ligações</th><th scope="col" class="n">Linha de recalque</th></tr></thead>
+    <tbody>${p.por_bacia.map((b) => `<tr><td>${esc(b.bacia)}</td><td class="n">${metros(b.rede_m)}</td><td class="n">${inteiro(b.ligacoes)}</td><td class="n">${metros(b.recalque_m)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td class="n">${metros(tot.r)}</td><td class="n">${inteiro(tot.l)}</td><td class="n">${metros(tot.c)}</td></tr></tfoot>
+    <caption>Executado desde setembro de 2025. Traço (–): a bacia não tem linha de recalque registrada no painel.</caption>`;
+
+  const dif = Math.abs(p.executado.rede_m! - redePlanilha);
+  $('and-aviso').textContent = dif >= 1
+    ? `O painel é atualizado com frequência e pode diferir das planilhas consolidadas que a concessionária enviou à Prefeitura, usadas nas seções abaixo. Hoje a diferença na rede coletora é de ${metros(dif)} (${metros(p.executado.rede_m)} no painel e ${metros(redePlanilha)} nas planilhas).`
+    : 'O painel é atualizado com frequência; as seções abaixo usam as planilhas consolidadas que a concessionária enviou à Prefeitura.';
+}
+
 iniciar().catch(() => {
-  $('conteudo').insertAdjacentHTML('afterbegin', '<p class="aviso" style="margin:1rem">Não foi possível carregar os dados. Recarregue a página; se o problema continuar, baixe os arquivos em "Dados abertos".</p>');
+  $('conteudo').insertAdjacentHTML('afterbegin', '<p class="aviso" style="margin:1rem">Não foi possível carregar os dados. Recarregue a página em alguns instantes.</p>');
 });

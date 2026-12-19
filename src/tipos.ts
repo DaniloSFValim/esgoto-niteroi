@@ -14,8 +14,15 @@ export type Servico = 'rede' | 'ligacoes' | 'recalque' | 'elevatorias';
 
 export type Celula = { bacia: string; servico: Servico; mes: string; quantidade: number | null; valor: number | null };
 
+export type Painel = {
+  fonte: string; link: string; atualizado_em: string; lido_em: string; fim_previsto: string;
+  executado: Totais; previsto_programa: Totais;
+  por_bacia: { bacia: string; rede_m: number; ligacoes: number; recalque_m: number | null; mensal: { mes: string; executado_m: number }[] }[];
+  mensal: { mes: string; previsto_m: number; executado_m: number | null }[];
+};
+
 export type Dados = {
-  relatorio: { oficio: string; data: string; referencia: string; concessionaria: string; destinatario: string; gerado_em: string };
+  relatorio: { concessionaria: string; gerado_em: string };
   ano1: {
     periodo: string;
     resumo: Record<string, Totais>;

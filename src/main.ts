@@ -5,6 +5,8 @@ import type { Dados, Painel, Servico } from './tipos';
 import { compartilharCartao } from './cartao';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+/** As duas páginas (início e /numeros) usam este mesmo arquivo: cada bloco só roda se a página o tiver. */
+const tem = (id: string) => document.getElementById(id) !== null;
 
 const SERVICOS: { id: Servico; nome: string; fmt: (v: number) => string; eixo: (v: number) => string }[] = [
   { id: 'rede', nome: 'Rede coletora', fmt: metros, eixo: (v) => (v >= 1000 ? `${decimal(v / 1000, v % 1000 ? 1 : 0)} km` : `${inteiro(v)} m`) },
@@ -90,7 +92,7 @@ async function iniciar() {
   /* ---------- abertura */
   if (painel) {
     const feito = painel.executado.rede_m!, prog = painel.previsto_programa.rede_m!;
-    desenharTubo($('tubo'), feito, prog - feito, {
+    if (tem('tubo')) desenharTubo($('tubo'), feito, prog - feito, {
       feito: `instalados até ${dataHoraBr(painel.atualizado_em).data}`,
       previsto: `previstos no programa, até ${mesLongo(painel.fim_previsto)}`,
       aria: `${km(feito)} de rede instalados de ${km(prog)} previstos no programa até ${mesLongo(painel.fim_previsto)}.`,
@@ -98,14 +100,14 @@ async function iniciar() {
     });
     andamento(painel, total1.rede_m!);
   } else {
-    desenharTubo($('tubo'), total1.rede_m!, soma2('rede'), {
+    if (tem('tubo')) desenharTubo($('tubo'), total1.rede_m!, soma2('rede'), {
       feito: 'instalados no primeiro ano', previsto: 'com o previsto para 2027',
       aria: `${km(total1.rede_m!)} de rede instalados no primeiro ano e mais ${km(soma2('rede'))} previstos para 2027.`,
       legenda: 'Rede coletora em quilômetros. Traço cheio: instalada de novembro de 2025 a dezembro de 2026. Tracejado: prevista para 2027. Cada círculo marca 10 km.',
     });
-    $('andamento').hidden = true;
+    if (tem('andamento')) $('andamento').hidden = true;
   }
-  $('carimbo').innerHTML = [
+  if (tem('carimbo')) $('carimbo').innerHTML = [
     ['Concessionária', r.concessionaria],
     ['Publicação', 'SECONSER'],
     ...(painel
@@ -121,7 +123,7 @@ async function iniciar() {
     { nome: 'Estações elevatórias', un: 'un.', a: total1.elevatorias!, b: soma2('elevatorias'), fmt: inteiro },
     { nome: 'Valor estimado', un: 'R$ mi', a: d.ano1.financeiro_total / 1e6, b: valor2027 / 1e6, fmt: (v) => decimal(v, 2) },
   ];
-  $('quadro').innerHTML = `
+  if (tem('quadro')) $('quadro').innerHTML = `
     <thead><tr><th scope="col">Serviço</th><th scope="col">Unidade</th>
       <th scope="col" class="n"><span class="traco traco--cheio" aria-hidden="true"></span>Primeiro ano<small>executado</small></th>
       <th scope="col" class="n"><span class="traco traco--tracejado" aria-hidden="true"></span>2027<small>previsto</small></th>
@@ -130,7 +132,8 @@ async function iniciar() {
       <td class="n">${esc(l.fmt(l.a))}</td><td class="n">${esc(l.fmt(l.b))}</td><td class="n">${esc(l.fmt(l.a + l.b))}</td></tr>`).join('')}</tbody>
     <caption>Primeiro ano: ${esc(d.ano1.periodo.toLowerCase())}, executado e informado pela concessionária. 2027: cronograma previsto. Valor estimado é a quantidade multiplicada por um preço unitário fixo da concessionária, não o custo apurado da obra.</caption>`;
 
-  /* ---------- primeiro ano */
+  /* ---------- primeiro ano (página de números) */
+  if (tem('ano1')) {
   $('ano1-periodo').textContent = `${d.ano1.periodo}, segundo a ${r.concessionaria}.`;
 
   $('tabela-regioes').innerHTML = `
@@ -149,14 +152,23 @@ async function iniciar() {
     nome: f.grupo, valor: f.total,
     dica: `<strong>${esc(f.grupo)}</strong><div>Rede: ${esc(reais(f.rede))}</div><div>Ligações: ${esc(reais(f.ligacoes))}</div><div>Elevatórias: ${esc(reais(f.elevatorias))}</div><div>Recalque: ${esc(reais(f.recalque))}</div>`,
   })), (v) => reais(v));
+  }
 
-  /* ---------- mapa */
-  $('fora-mapa').textContent = `${km(d.ano1.rede_fora_do_mapa_m, 2)} de rede foram informados sem um bairro oficial (por exemplo, "Comunidades" ou "Condomínio") e não aparecem no mapa, mas estão na lista de ruas e nos totais.`;
-  import('./mapa').then((m) => m.montarMapa($('mapa-tela'), $('legenda-mapa'), $('ranking-bairros'), $('lista-etes'))).catch(() => {
-    $('mapa-tela').innerHTML = '<p style="padding:1rem">Não foi possível carregar o mapa. A lista ao lado e a busca de ruas continuam disponíveis.</p>';
-  });
+  /* ---------- mapa (início) */
+  if (tem('mapa-tela')) {
+    import('./mapa').then((m) => m.montarMapa($('mapa-tela'), $('legenda-mapa'))).catch(() => {
+      $('mapa-tela').innerHTML = '<p style="padding:1rem">Não foi possível carregar o mapa. A busca de ruas continua disponível.</p>';
+    });
+  }
+  /* ---------- bairros e estações (números): listas simples, sem o mapa */
+  if (tem('ranking-bairros')) listasBairros(d.ano1.rede_fora_do_mapa_m);
 
-  /* ---------- 2027 */
+  /* ---------- início: sua rua e 2027 */
+  if (tem('busca-rapida')) buscaRapida(d);
+  if (tem('bacias-2027')) resumo2027(d);
+
+  /* ---------- 2027 (números) */
+  if (tem('ano2')) {
 
   const bacias = [...new Set(cron.map((c) => c.bacia))];
   const meses = d.ano2.meses;
@@ -206,8 +218,17 @@ async function iniciar() {
     <tbody>${linhas.map((l) => `<tr><td>${esc(l.b)}</td><td class="n">${metros(l.rede)}</td><td class="n">${inteiro(l.lig)}</td><td class="n">${inteiro(l.elev)}</td><td class="n">${metros(l.rec)}</td><td class="n">${inteiro(l.n)}</td><td class="n">${reais(l.v)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td>Total</td><td class="n">${metros(tot.rede)}</td><td class="n">${inteiro(tot.lig)}</td><td class="n">${inteiro(tot.elev)}</td><td class="n">${metros(tot.rec)}</td><td class="n">${inteiro(tot.n)}</td><td class="n">${reais(tot.v)}</td></tr></tfoot>
     <caption>Logradouros: nomes distintos na lista da concessionária, sem contar grafias repetidas. Valor estimado: quantidade vezes preço unitário fixo, informado pela concessionária.</caption>`;
+  }
 
-  /* ---------- ruas: filtros e ordem ficam no endereço, para compartilhar o link */
+  /* ---------- ruas (números): filtros e ordem ficam no endereço, para compartilhar o link */
+  if (tem('tabela-ruas')) tabelaRuas(d);
+
+  /* ---------- dados */
+  if (tem('fonte')) $('fonte').textContent = `Fonte: dados enviados oficialmente pela ${r.concessionaria} (concessionária) à Prefeitura de Niterói. Planilhas atualizadas em ${dataBr(r.gerado_em)}${painel ? `; painel em ${dataHoraBr(painel.atualizado_em).data}` : ''}.`;
+  if (tem('observacoes')) $('observacoes').innerHTML = d.observacoes.map((o) => `<li>${esc(o)}</li>`).join('');
+}
+
+function tabelaRuas(d: Dados) {
   const sel = $<HTMLSelectElement>('filtro-bacia');
   [...new Set([...d.ano1.itens.map((i) => i.bacia), ...d.ano2.logradouros.map((l) => l.bacia)].filter(Boolean) as string[])]
     .sort((a, b) => a.localeCompare(b, 'pt-BR'))
@@ -285,31 +306,7 @@ async function iniciar() {
   $('tabela-ruas').addEventListener('click', async (e) => {
     const cartao = (e.target as HTMLElement).closest<HTMLButtonElement>('button.partilhar');
     if (cartao) {
-      const k = Number(cartao.dataset.k);
-      const base = `${location.origin}/`;
-      const dados = cartao.dataset.lista === 'ano1'
-        ? (() => {
-          const i = d.ano1.itens[k];
-          const partes = [i.rede_m ? `${metros(i.rede_m)} de rede coletora` : '', i.ligacoes ? `${inteiro(i.ligacoes)} ${i.ligacoes === 1 ? 'ligação' : 'ligações'}` : ''].filter(Boolean);
-          return { logradouro: i.logradouro, situacao: 'executado' as const, linha1: `${partes.join(' e ') || 'Rede instalada'}, de novembro de 2025 a dezembro de 2026.`,
-            linha2: [i.bairro_informado && `Bairro ${i.bairro_informado}`, i.bacia && `Bacia ${i.bacia}`].filter(Boolean).join('. ') + '.', link: base };
-        })()
-        : (() => {
-          const l = d.ano2.logradouros[k];
-          return { logradouro: l.logradouro, situacao: 'previsto' as const, linha1: 'Está na lista da concessionária para receber rede em 2027.', linha2: `Bacia ${l.bacia}. O cronograma pode mudar durante a obra.`, link: base };
-        })();
-      const texto = cartao.textContent;
-      cartao.textContent = 'Gerando…';
-      cartao.disabled = true;
-      try {
-        const r = await compartilharCartao(dados);
-        cartao.textContent = r === 'baixado' ? 'Baixado' : texto;
-      } catch {
-        cartao.textContent = 'Falhou, tente de novo';
-      } finally {
-        cartao.disabled = false;
-        setTimeout(() => { cartao.textContent = texto; }, 2500);
-      }
+      await gerarCartao(cartao, d);
       return;
     }
     const bt = (e.target as HTMLElement).closest<HTMLButtonElement>('button.ordenar');
@@ -341,10 +338,6 @@ async function iniciar() {
     $('ruas-contagem').focus();
   });
   renderRuas();
-
-  /* ---------- dados */
-  $('fonte').textContent = `Fonte: dados enviados oficialmente pela ${r.concessionaria} (concessionária) à Prefeitura de Niterói. Dados atualizados em ${dataBr(r.gerado_em)}.`;
-  $('observacoes').innerHTML = d.observacoes.map((o) => `<li>${esc(o)}</li>`).join('');
 }
 
 /** Hora do painel em Brasília (o painel informa em UTC). */
@@ -356,7 +349,25 @@ function dataHoraBr(iso: string) {
 
 function andamento(p: Painel, redePlanilha: number) {
   const quando = dataHoraBr(p.atualizado_em);
-  $('and-nota').innerHTML = `Números do <a href="${esc(p.link)}" rel="noopener" target="_blank">painel público da concessionária</a>, atualizado em ${esc(quando.data)} às ${esc(quando.hora)}. Esta página lê o painel todos os dias.`;
+  if (tem('and-nota')) $('and-nota').innerHTML = `Números do <a href="${esc(p.link)}" rel="noopener" target="_blank">painel público da concessionária</a>, atualizado em ${esc(quando.data)} às ${esc(quando.hora)}. Esta página lê o painel todos os dias.`;
+  const feito = p.executado.rede_m ?? 0, prog = p.previsto_programa.rede_m ?? 0;
+
+  /* início: uma frase, a curva e a corrida das bacias */
+  if (tem('and-frase')) {
+    const ult = [...p.mensal].reverse().find((x) => x.executado_m != null);
+    const atraso = ult && ult.previsto_m > ult.executado_m!
+      ? ` Pelo cronograma da própria concessionária, deveriam ser ${km(ult.previsto_m)} até ${mesLongo(ult.mes)}.`
+      : '';
+    $('and-frase').innerHTML = `<strong>${esc(km(feito))}</strong> de rede coletora instalados desde setembro de 2025, ${esc(decimal((feito / prog) * 100, 0))}% dos ${esc(km(prog, 0))} previstos até ${esc(mesLongo(p.fim_previsto))}.${esc(atraso)}`;
+  }
+  if (tem('grafico-curva')) {
+    curvaAcumulada($('grafico-curva'), p.mensal);
+    matchMedia('(max-width: 640px)').addEventListener('change', () => curvaAcumulada($('grafico-curva'), p.mensal));
+  }
+  if (tem('corrida')) corrida(p);
+
+  /* números: tabelas */
+  if (!tem('regua')) return;
   const itens: { nome: string; un: string; k: keyof Painel['executado'] }[] = [
     { nome: 'Rede coletora', un: 'm', k: 'rede_m' },
     { nome: 'Ligações de imóveis', un: 'un.', k: 'ligacoes' },
@@ -372,16 +383,6 @@ function andamento(p: Painel, redePlanilha: number) {
     }).join('')}</tbody>
     <caption>Previsto no programa: total da universalização até ${esc(mesLongo(p.fim_previsto))}, segundo o painel.</caption>`;
 
-  const ult = [...p.mensal].reverse().find((x) => x.executado_m != null);
-  if (ult) {
-    const dif = ult.previsto_m - ult.executado_m!;
-    $('curva-texto').textContent = dif > 0
-      ? `Pelo cronograma da própria concessionária, deveriam estar prontos ${km(ult.previsto_m)} de rede até ${mesLongo(ult.mes)}. Foram executados ${km(ult.executado_m!)}, ${km(dif)} a menos (${decimal((ult.executado_m! / ult.previsto_m) * 100, 0)}% do previsto para o período).`
-      : `Até ${mesLongo(ult.mes)}, a rede executada (${km(ult.executado_m!)}) está igual ou acima do previsto no cronograma da concessionária (${km(ult.previsto_m)}).`;
-  }
-  curvaAcumulada($('grafico-curva'), p.mensal);
-  matchMedia('(max-width: 640px)').addEventListener('change', () => curvaAcumulada($('grafico-curva'), p.mensal));
-
   const tot = p.por_bacia.reduce((a, b) => ({ r: a.r + b.rede_m, l: a.l + b.ligacoes, c: a.c + (b.recalque_m ?? 0) }), { r: 0, l: 0, c: 0 });
   $('tabela-bacias-painel').innerHTML = `
     <thead><tr><th scope="col">Bacia</th><th scope="col" class="n">Rede coletora</th><th scope="col" class="n">Ligações</th><th scope="col" class="n">Linha de recalque</th></tr></thead>
@@ -389,10 +390,182 @@ function andamento(p: Painel, redePlanilha: number) {
     <tfoot><tr><td>Total</td><td class="n">${metros(tot.r)}</td><td class="n">${inteiro(tot.l)}</td><td class="n">${metros(tot.c)}</td></tr></tfoot>
     <caption>Executado desde setembro de 2025. Traço (–): a bacia não tem linha de recalque registrada no painel.</caption>`;
 
-  const dif = Math.abs(p.executado.rede_m! - redePlanilha);
+  const dif = Math.abs(feito - redePlanilha);
   $('and-aviso').textContent = dif >= 1
-    ? `O painel é atualizado com frequência e pode diferir das planilhas consolidadas que a concessionária enviou à Prefeitura, usadas nas seções abaixo. Hoje a diferença na rede coletora é de ${metros(dif)} (${metros(p.executado.rede_m)} no painel e ${metros(redePlanilha)} nas planilhas).`
+    ? `O painel é atualizado com frequência e pode diferir das planilhas consolidadas que a concessionária enviou à Prefeitura, usadas nas seções abaixo. Hoje a diferença na rede coletora é de ${metros(dif)} (${metros(feito)} no painel e ${metros(redePlanilha)} nas planilhas).`
     : 'O painel é atualizado com frequência; as seções abaixo usam as planilhas consolidadas que a concessionária enviou à Prefeitura.';
+}
+
+/** Rede executada por bacia, mês a mês: as barras crescem quando a seção aparece, e dá para voltar a qualquer mês. */
+function corrida(p: Painel) {
+  const meses = [...new Set(p.por_bacia.flatMap((b) => b.mensal.map((m) => m.mes)))].sort();
+  const valor = (b: Painel['por_bacia'][number], i: number) => {
+    let v = 0;
+    for (const m of b.mensal) if (m.mes <= meses[i]) v = m.executado_m;
+    return v;
+  };
+  // a ordem é a do total final e não muda durante a animação: cada bacia fica sempre na mesma linha
+  const bacias = [...p.por_bacia].sort((a, b) => b.rede_m - a.rede_m);
+  const max = Math.max(...bacias.map((b) => b.rede_m));
+  const lista = $('corrida');
+  lista.innerHTML = bacias.map((b) => `<li><span class="corrida__nome">${esc(b.bacia)}</span><span class="corrida__valor"></span><span class="corrida__trilho"><span class="corrida__barra"></span></span></li>`).join('');
+  const linhas = [...lista.children] as HTMLElement[];
+  const faixa = $<HTMLInputElement>('mes');
+  const rotulo = $('mes-rotulo');
+  const botao = $<HTMLButtonElement>('tocar');
+  faixa.max = String(meses.length - 1);
+  const mostrar = (i: number) => {
+    faixa.value = String(i);
+    rotulo.textContent = mesLongo(meses[i]);
+    faixa.setAttribute('aria-valuetext', mesLongo(meses[i]));
+    let total = 0;
+    bacias.forEach((b, k) => {
+      const v = valor(b, i);
+      total += v;
+      (linhas[k].querySelector('.corrida__barra') as HTMLElement).style.width = `${(v / max) * 100}%`;
+      linhas[k].querySelector('.corrida__valor')!.textContent = km(v);
+    });
+    lista.dataset.total = km(total);
+  };
+  let timer = 0;
+  const parar = () => { clearInterval(timer); timer = 0; botao.textContent = '▶ Mês a mês'; botao.setAttribute('aria-label', 'Mostrar a obra mês a mês'); };
+  const tocar = () => {
+    if (timer) return parar();
+    let i = Number(faixa.value) >= meses.length - 1 ? 0 : Number(faixa.value);
+    mostrar(i);
+    botao.textContent = '❚❚ Pausar';
+    botao.setAttribute('aria-label', 'Pausar');
+    timer = window.setInterval(() => {
+      i += 1;
+      if (i >= meses.length) return parar();
+      mostrar(i);
+    }, 550);
+  };
+  botao.addEventListener('click', tocar);
+  faixa.addEventListener('input', () => { parar(); mostrar(Number(faixa.value)); });
+  // uma vez, quando a seção entra na tela, a obra cresce do primeiro mês até hoje
+  // (quem prefere menos movimento, ou navegador sem IntersectionObserver, vê direto o mês atual)
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    mostrar(0);
+    const obs = new IntersectionObserver((e) => {
+      if (!e[0].isIntersecting) return;
+      obs.disconnect();
+      tocar();
+    }, { threshold: 0.4 });
+    obs.observe(lista);
+  } else mostrar(meses.length - 1);
+}
+
+function dadosCartao(d: Dados, lista: 'ano1' | 'ano2', k: number) {
+  const base = `${location.origin}/`;
+  if (lista === 'ano1') {
+    const i = d.ano1.itens[k];
+    const partes = [i.rede_m ? `${metros(i.rede_m)} de rede coletora` : '', i.ligacoes ? `${inteiro(i.ligacoes)} ${i.ligacoes === 1 ? 'ligação' : 'ligações'}` : ''].filter(Boolean);
+    return { logradouro: i.logradouro, situacao: 'executado' as const, linha1: `${partes.join(' e ') || 'Rede instalada'}, de novembro de 2025 a dezembro de 2026.`,
+      linha2: [i.bairro_informado && `Bairro ${i.bairro_informado}`, i.bacia && `Bacia ${i.bacia}`].filter(Boolean).join('. ') + '.', link: base };
+  }
+  const l = d.ano2.logradouros[k];
+  return { logradouro: l.logradouro, situacao: 'previsto' as const, linha1: 'Está na lista da concessionária para receber rede em 2027.', linha2: `Bacia ${l.bacia}. O cronograma pode mudar durante a obra.`, link: base };
+}
+
+async function gerarCartao(botao: HTMLButtonElement, d: Dados) {
+  const dados = dadosCartao(d, botao.dataset.lista as 'ano1' | 'ano2', Number(botao.dataset.k));
+  const texto = botao.textContent;
+  botao.textContent = 'Gerando…';
+  botao.disabled = true;
+  try {
+    const r = await compartilharCartao(dados);
+    botao.textContent = r === 'baixado' ? 'Baixado' : texto;
+  } catch {
+    botao.textContent = 'Falhou, tente de novo';
+  } finally {
+    botao.disabled = false;
+    setTimeout(() => { botao.textContent = texto; }, 2500);
+  }
+}
+
+/** Início: uma caixa de busca, poucos resultados, e cada um leva a rua ao mapa. */
+function buscaRapida(d: Dados) {
+  type Achado = { nome: string; lista: 'ano1' | 'ano2'; k: number; chave: string; ordem: number; texto: string; selo: string; dica: string | null };
+  const todos: Achado[] = [
+    ...d.ano1.itens.map((i, k) => ({
+      nome: i.logradouro, lista: 'ano1' as const, k, chave: semAcento(i.logradouro), ordem: -(i.rede_m ?? 0),
+      selo: 'Rede instalada no primeiro ano',
+      texto: [i.rede_m ? `${metros(i.rede_m)} de rede` : '', i.ligacoes ? `${inteiro(i.ligacoes)} ${i.ligacoes === 1 ? 'ligação' : 'ligações'}` : '', i.bairro_informado ?? i.bacia ?? ''].filter(Boolean).join(' · '),
+      dica: i.bairro ?? i.bacia,
+    })),
+    ...d.ano2.logradouros.flatMap((l, k) => (l.possivel_repeticao_de ? [] : [{
+      nome: l.logradouro, lista: 'ano2' as const, k, chave: semAcento(l.logradouro), ordem: 1,
+      selo: 'Prevista para 2027', texto: `Bacia ${l.bacia}`, dica: l.bacia,
+    }])),
+  ];
+  const campo = $<HTMLInputElement>('busca-rapida');
+  const status = $('busca-status');
+  const ul = $('achados');
+  const MAX = 6;
+  const render = () => {
+    const q = semAcento(campo.value.trim());
+    const u = new URL(location.href);
+    if (q) u.searchParams.set('rua', campo.value.trim()); else u.searchParams.delete('rua');
+    history.replaceState(null, '', u);
+    if (q.length < 3) {
+      ul.replaceChildren();
+      status.textContent = q ? 'Digite pelo menos 3 letras.' : '';
+      return;
+    }
+    const achados = todos.filter((a) => a.chave.includes(q)).sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome, 'pt-BR'));
+    if (!achados.length) {
+      ul.replaceChildren();
+      status.textContent = 'Nenhuma rua com esse nome na lista da concessionária. A lista traz as ruas com obra no primeiro ano e as previstas para 2027. Tente só uma parte do nome.';
+      return;
+    }
+    status.innerHTML = achados.length > MAX
+      ? `${achados.length} resultados. Mostrando os ${MAX} primeiros; <a href="/numeros?q=${encodeURIComponent(campo.value.trim())}#ruas">ver todos na lista completa</a>.`
+      : `${achados.length} ${achados.length === 1 ? 'resultado' : 'resultados'}.`;
+    ul.innerHTML = achados.slice(0, MAX).map((a) => `<li class="achado achado--${a.lista}">
+      <div><strong>${esc(a.nome)}</strong><span class="achado__selo">${esc(a.selo)}</span><span class="achado__texto">${esc(a.texto)}</span></div>
+      <div class="achado__acoes">
+        <button type="button" class="botao" data-acao="mapa" data-nome="${esc(a.nome)}" data-dica="${esc(a.dica ?? '')}">Ver no mapa</button>
+        <button type="button" class="partilhar" data-lista="${a.lista}" data-k="${a.k}" aria-label="Gerar cartão de ${esc(a.nome)} para compartilhar">Cartão</button>
+      </div></li>`).join('');
+  };
+  ul.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+    if (!b) return;
+    if (b.classList.contains('partilhar')) return gerarCartao(b, d);
+    const m = await import('./mapa');
+    const ok = await m.destacarRua(b.dataset.nome!, b.dataset.dica || null);
+    if (!ok) { b.textContent = 'Fora do mapa de ruas'; b.disabled = true; }
+  });
+  campo.value = new URLSearchParams(location.search).get('rua') ?? '';
+  campo.addEventListener('input', render);
+  render();
+}
+
+/** Início: 2027 em uma frase e um gráfico. */
+function resumo2027(d: Dados) {
+  const cron = d.ano2.cronograma;
+  const soma = (s: Servico, b?: string) => cron.filter((c) => c.servico === s && (!b || c.bacia === b)).reduce((a, c) => a + (c.quantidade ?? 0), 0);
+  const bacias = [...new Set(cron.map((c) => c.bacia))].filter((b) => soma('rede', b) > 0);
+  $('frase-2027').innerHTML = `A concessionária prevê mais <strong>${esc(km(soma('rede')))}</strong> de rede coletora e ${esc(inteiro(soma('ligacoes')))} ligações de imóveis em 2027, em ${bacias.length} bacias.`;
+  barrasHorizontais($('bacias-2027'), bacias.map((b) => {
+    const ativos = d.ano2.meses.filter((m) => cron.some((c) => c.bacia === b && c.servico === 'rede' && c.mes === m && (c.quantidade ?? 0) > 0));
+    return {
+      nome: b, valor: soma('rede', b),
+      dica: `<strong>${esc(b)}</strong><div>${esc(km(soma('rede', b)))} de rede</div><div>${esc(inteiro(soma('ligacoes', b)))} ligações</div>${ativos.length ? `<div>De ${esc(mesLongo(ativos[0]))} a ${esc(mesLongo(ativos.at(-1)!))}</div>` : ''}`,
+    };
+  }).sort((a, b) => b.valor - a.valor), (v) => km(v));
+}
+
+/** Números: bairros e estações de tratamento em listas simples. */
+async function listasBairros(foraDoMapa: number) {
+  $('fora-mapa').textContent = `${km(foraDoMapa, 2)} de rede foram informados sem um bairro oficial (por exemplo, "Comunidades" ou "Condomínio") e entram na lista de ruas e nos totais, mas não aqui.`;
+  const [bairros, etes] = await Promise.all([fetch('/dados/bairros.geojson').then((r) => r.json()), fetch('/dados/etes.geojson').then((r) => r.json())]);
+  const com = (bairros.features as { properties: { nome: string; rede_m: number } }[]).map((f) => f.properties).filter((p) => p.rede_m > 0).sort((a, b) => b.rede_m - a.rede_m);
+  const max = com[0]?.rede_m ?? 1;
+  $('ranking-bairros').innerHTML = com.map((p) => `<li><span>${esc(p.nome)}</span><span>${esc(km(p.rede_m, 2))}</span><span class="barra" style="width:${(p.rede_m / max) * 100}%"></span></li>`).join('');
+  $('lista-etes').innerHTML = (etes.features as { properties: { nome: string; capacidade: string | null; atende: string | null } }[])
+    .map((f) => `<li><span>${esc(f.properties.nome)}</span><span>${esc(f.properties.capacidade ?? '')}</span>${f.properties.atende ? `<small>Atende: ${esc(f.properties.atende)}</small>` : ''}</li>`).join('');
 }
 
 iniciar().catch(() => {

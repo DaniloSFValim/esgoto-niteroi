@@ -5,7 +5,12 @@ import { defineConfig } from 'vite';
 const site = (process.env.SITE_URL ?? '').replace(/\/$/, '');
 
 export default defineConfig({
-  build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
+  appType: 'mpa',
+  build: {
+    target: 'es2022', chunkSizeWarningLimit: 1200,
+    // duas páginas: a home (mapa, sua rua, andamento, 2027) e /numeros (tabelas e notas)
+    rollupOptions: { input: { inicio: 'index.html', numeros: 'numeros.html' } },
+  },
   plugins: [{
     name: 'metadados-compartilhamento',
     transformIndexHtml: (html) => html.replaceAll('%SITE%', site),

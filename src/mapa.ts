@@ -132,6 +132,8 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
         // rede existente (cadastro anterior à universalização): contexto, abaixo de tudo o que é novo
         { id: 'rede', type: 'line', source: 'rede', layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: { 'line-color': c.rede, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 13, 1.2, 16, 2.4] } },
+        { id: 'bairro-foco', type: 'fill', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'fill-color': c.tinta, 'fill-opacity': 0.14 } },
+        { id: 'comunidade-destaque', type: 'line', source: 'comunidades', filter: ['==', ['get', 'nome'], '\u0000'], paint: { 'line-color': c.tinta, 'line-width': 3.2 } },
         { id: 'bairro-destaque', type: 'line', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'line-color': c.destaque, 'line-width': 2.2 } },
         // traçado do projeto da universalização (painel da concessionária): previsto tracejado, executado cheio
         { id: 'obra-previsto', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'previsto'], layout: { 'line-cap': 'butt', 'line-join': 'round' },
@@ -324,12 +326,14 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     { id: 'comunidades', nome: 'Comunidades', camadas: ['comunidades', 'comunidades-linha'], ligada: false, desenho: traco('<rect x="2" y="1.5" width="24" height="11" rx="2" style="fill:var(--tinta);stroke:var(--tinta)" fill-opacity=".28" stroke-width="1.2"/>') },
   ];
   const kmTxt = (b: string) => km((obra?.features ?? []).filter((f) => f.properties.bacia === b).reduce((a, f) => a + f.properties.km, 0) * 1000);
-  legenda.innerHTML = `<div class="legenda__topo">
-      <p class="legenda__titulo">Situação da obra</p>
-      <label class="bacia-filtro"><span class="visualmente-oculto">Bacia de esgotamento</span>
-        <select id="bacia-filtro"><option value="">Toda a cidade</option>${bacias.map((b) => `<option value="${esc(b)}">Bacia ${esc(b)} (${esc(kmTxt(b))})</option>`).join('')}</select>
+  legenda.innerHTML = `<label class="bacia-filtro"><span class="legenda__titulo">Ir para</span><span class="visualmente-oculto"> bacia, bairro ou comunidade</span>
+        <select id="ir-para"><option value="">Toda a cidade</option>
+          <optgroup label="Bacias">${bacias.map((b) => `<option value="bacia:${esc(b)}">Bacia ${esc(b)} (${esc(kmTxt(b))})</option>`).join('')}</optgroup>
+          <optgroup label="Bairros">${[...new Set(geo.features.map((f) => String(f.properties?.nome ?? '')).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map((b) => `<option value="bairro:${esc(b)}">${esc(b)}</option>`).join('')}</optgroup>
+          <optgroup label="Comunidades" id="ir-comunidades"></optgroup>
+        </select>
       </label>
-    </div>
+    <p class="legenda__titulo">Situação da obra <span class="legenda__onde" id="onde-km">em toda a cidade</span></p>
     <ul class="legenda__itens situacao">${SITUACOES.map((k) => `<li>${k.desenho}<span>${esc(k.nome)}</span><strong data-km="${k.id}"></strong></li>`).join('')}</ul>
     <p class="legenda__titulo">Mostrar também</p>
     <ul class="legenda__itens extras">${EXTRAS.map((k) => `<li><label>${k.desenho}<span>${esc(k.nome)}</span><input type="checkbox" role="switch" data-camada="${k.id}" ${k.ligada ? 'checked' : ''} /></label></li>`).join('')}</ul>
@@ -340,21 +344,77 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     const k = EXTRAS.find((x) => x.id === ch.dataset.camada)!;
     for (const id of k.camadas) if (mapa.getLayer(id)) mapa.setLayoutProperty(id, 'visibility', ch.checked ? 'visible' : 'none');
   }));
+  const devagar = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1800);
+  const caixa = (pts: number[][]): [[number, number], [number, number]] => {
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    return [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]];
+  };
+  const pontos = (g: GeoJSON.Geometry): number[][] => {
+    const out: number[][] = [];
+    const varre = (c: unknown): void => { if (typeof (c as number[])[0] === 'number') out.push(c as number[]); else (c as unknown[]).forEach(varre); };
+    if ('coordinates' in g) varre(g.coordinates);
+    return out;
+  };
   const filtrar = (b: string) => {
     baciaAtual = b;
     for (const sit of ['previsto', 'andamento', 'executado']) {
       mapa.setFilter(`obra-${sit}`, b ? ['all', ['==', ['get', 'situacao'], sit], ['==', ['get', 'bacia'], b]] : ['==', ['get', 'situacao'], sit]);
     }
     escreverKm();
-    const pts = (obra?.features ?? []).filter((f) => !b || f.properties.bacia === b).flatMap((f) => f.geometry.coordinates.flat());
-    if (!pts.length) return;
-    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    mapa.fitBounds(b ? [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]] : [[o, s], [l, n]], { padding: 40, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1800 });
   };
-  legenda.querySelector<HTMLSelectElement>('#bacia-filtro')!.addEventListener('change', (e) => {
-    filtrar((e.target as HTMLSelectElement).value);
+  // comunidades: a lista do "Ir para" vem do próprio arquivo da camada (o navegador já o tem em cache)
+  let comunidades: GeoJSON.FeatureCollection | null = null;
+  fetch('/dados/comunidades.geojson').then((r) => (r.ok ? r.json() : null)).then((fc: GeoJSON.FeatureCollection | null) => {
+    if (!fc) return;
+    comunidades = fc;
+    const nomes = [...new Set(fc.features.map((f) => f.properties?.nome as string | null).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    legenda.querySelector('#ir-comunidades')!.innerHTML = nomes.map((x) => `<option value="comunidade:${esc(x)}">${esc(x)}</option>`).join('');
+  }).catch(() => {});
+  const irPara = (valor: string) => {
+    const [tipo, nome] = valor ? [valor.slice(0, valor.indexOf(':')), valor.slice(valor.indexOf(':') + 1)] : ['', ''];
+    filtrar(tipo === 'bacia' ? nome : '');
+    legenda.querySelector('#onde-km')!.textContent = tipo === 'bacia' ? `na bacia ${nome}` : 'em toda a cidade';
+    mapa.setFilter('bairro-destaque', ['==', ['get', 'nome'], tipo === 'bairro' ? nome : '']);
+    mapa.setFilter('bairro-foco', ['==', ['get', 'nome'], tipo === 'bairro' ? nome : '']);
+    mapa.setPaintProperty('bairro-destaque', 'line-width', tipo === 'bairro' ? 3.2 : 2.2);
+    mapa.setFilter('comunidade-destaque', ['==', ['get', 'nome'], tipo === 'comunidade' ? nome : '\u0000']);
+    let pts: number[][] = [];
+    if (tipo === 'bacia') pts = (obra?.features ?? []).filter((f) => f.properties.bacia === nome).flatMap((f) => f.geometry.coordinates.flat());
+    if (tipo === 'bairro') pts = geo.features.filter((f) => f.properties?.nome === nome).flatMap((f) => pontos(f.geometry));
+    if (tipo === 'comunidade') {
+      pts = (comunidades?.features ?? []).filter((f) => f.properties?.nome === nome).flatMap((f) => pontos(f.geometry));
+      const ch = legenda.querySelector<HTMLInputElement>('input[data-camada="comunidades"]')!;
+      if (!ch.checked) { ch.checked = true; ch.dispatchEvent(new Event('change')); }
+    }
+    mapa.fitBounds(pts.length ? caixa(pts) : [[o, s], [l, n]], { padding: 50, maxZoom: 16, duration: devagar() });
     levarAoMapa();
-  });
+  };
+  legenda.querySelector<HTMLSelectElement>('#ir-para')!.addEventListener('change', (e) => irPara((e.target as HTMLSelectElement).value));
+
+  // entrada: a câmera chega à cidade e a obra aparece em camadas (previsto, andamento, executado)
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const ordem: [string, string, number][] = [
+      ['rede', 'line-opacity', 200], ['obra-previsto', 'line-opacity', 700], ['obra-andamento', 'line-opacity', 1400],
+      ['obra-executado', 'line-opacity', 1900], ['etes', 'circle-opacity', 2400],
+    ];
+    mapa.once('load', () => {
+      for (const [id, prop] of ordem) {
+        mapa.setPaintProperty(id, `${prop}-transition` as 'line-opacity', { duration: 0, delay: 0 } as never);
+        mapa.setPaintProperty(id, prop as 'line-opacity', 0);
+        if (id === 'etes') mapa.setPaintProperty('etes', 'circle-stroke-opacity', 0);
+      }
+      const fim = mapa.getCenter(), z = mapa.getZoom();
+      mapa.jumpTo({ center: fim, zoom: z - 1.2, bearing: -18, pitch: 30 });
+      mapa.easeTo({ center: fim, zoom: z, bearing: 0, pitch: 0, duration: 2600, easing: (x) => 1 - Math.pow(1 - x, 3) });
+      for (const [id, prop, atraso] of ordem) {
+        setTimeout(() => {
+          mapa.setPaintProperty(id, `${prop}-transition` as 'line-opacity', { duration: 900, delay: 0 } as never);
+          mapa.setPaintProperty(id, prop as 'line-opacity', id === 'obra-previsto' ? 0.95 : 1);
+          if (id === 'etes') mapa.setPaintProperty('etes', 'circle-stroke-opacity', 1);
+        }, atraso);
+      }
+    });
+  }
 
   // ranking clicável: o mesmo dado do mapa, acessível por teclado e leitor de tela
   ranking?.replaceChildren();

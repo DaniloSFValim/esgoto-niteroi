@@ -74,11 +74,16 @@ test('mapa: filtro por bacia e camada de comunidades', async ({ page }) => {
   const exec = page.locator('#legenda-mapa [data-km="executado"]');
   await expect(exec).toHaveText(/km/, { timeout: 20_000 });
   const total = await exec.textContent();
-  await page.getByLabel('Bacia de esgotamento').selectOption('Sapê');
+  await page.getByLabel('Ir para bacia, bairro ou comunidade').selectOption('bacia:Sapê');
   await expect(exec).not.toHaveText(total!);
   await page.getByRole('switch', { name: /Comunidades/ }).check();
   await expect(page.getByRole('switch', { name: /Comunidades/ })).toBeChecked();
   await expect(page.locator('.situacao input')).toHaveCount(0);
+  const ir = page.getByLabel('Ir para bacia, bairro ou comunidade');
+  await ir.selectOption('bairro:Icaraí');
+  await expect(ir.locator('option[value^="comunidade:"]').first()).toBeAttached();
+  await ir.selectOption('comunidade:Morro do Estado');
+  await expect(page.getByRole('switch', { name: /Comunidades/ })).toBeChecked();
 });
 
 test('números: quadro de quantidades e 2027', async ({ page }) => {

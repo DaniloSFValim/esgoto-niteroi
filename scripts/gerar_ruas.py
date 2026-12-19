@@ -1,64 +1,100 @@
-"""Baixa o arruamento de Niterói do OpenStreetMap (Overpass) e grava public/dados/ruas.geojson.
+"""Baixa o arruamento oficial de Niterói (SIGeo, Prefeitura) e grava public/dados/ruas.geojson.
 
-Ruas © colaboradores do OpenStreetMap, licença ODbL (atribuição no mapa).
+Geometria e nomes: camada "Logradouros" do SIGeo (eixos oficiais de logradouro).
+Hierarquia viária: camada "Hierarquia_temporaria" da NitTrans, também no SIGeo, ligada pelo nome
+(quando o nome se repete, vale o trecho mais próximo).
+
+Trocamos o OpenStreetMap por esta base porque a rede de esgoto da concessionária encaixa melhor
+nela: mediana de 2,3 m até o eixo e 90% dos pontos a até 17 m (no OSM, 2,7 m e 31 m).
+
 Uso: python3 -I scripts/gerar_ruas.py   (só biblioteca padrão)
-Roda pela Action "Gerar arruamento" (o ambiente do GitHub tem acesso ao Overpass).
+Roda também pela Action "Gerar arruamento", no dia 1º de cada mês.
 """
 import json
+import math
 import urllib.parse
 import urllib.request
+from collections import defaultdict
 from pathlib import Path
 
 SAIDA = Path(__file__).resolve().parent.parent / "public" / "dados" / "ruas.geojson"
-SERVIDORES = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
-CLASSE = {
-    **{k: "principal" for k in ("motorway", "trunk", "primary", "secondary", "motorway_link", "trunk_link", "primary_link", "secondary_link")},
-    **{k: "coletora" for k in ("tertiary", "tertiary_link")},
-    **{k: "local" for k in ("residential", "unclassified", "living_street", "pedestrian", "road")},
-}
-CONSULTA = f"""[out:json][timeout:240];
-area["name"="Niterói"]["boundary"="administrative"]["admin_level"="8"]->.a;
-way["highway"~"^({'|'.join(CLASSE)})$"](area.a);
-out tags geom;"""
+BASE = "https://services8.arcgis.com/TpaOLI1HCh5AcRQB/arcgis/rest/services"
+LOGRADOUROS = f"{BASE}/Grouplayer_LOGRADOUROS_AGOL/FeatureServer/10"
+HIERARQUIA = f"{BASE}/Hierarquia_temporaria/FeatureServer/0"
+CLASSE = {"Eixo": "principal", "Arterial": "principal", "Coletora": "coletora"}  # o resto é local
 
 
-def baixar():
-    erro = None
-    for url in SERVIDORES:
-        try:
-            corpo = urllib.parse.urlencode({"data": CONSULTA}).encode()
-            req = urllib.request.Request(url, data=corpo, headers={"User-Agent": "esgoto-niteroi/1.0"})
-            with urllib.request.urlopen(req, timeout=300) as r:
-                return json.load(r)
-        except Exception as e:  # tenta o próximo servidor
-            erro = e
-    raise SystemExit(f"Overpass indisponível: {erro}")
+def baixar(url, campos):
+    feats, inicio = [], 0
+    while True:
+        q = urllib.parse.urlencode({"where": "1=1", "outFields": campos, "outSR": 4326, "f": "geojson",
+                                    "resultOffset": inicio, "resultRecordCount": 2000})
+        req = urllib.request.Request(f"{url}/query?{q}", headers={"User-Agent": "esgoto-niteroi/1.0"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            pagina = json.load(r).get("features", [])
+        feats += pagina
+        inicio += len(pagina)
+        if len(pagina) < 2000:
+            return feats
+
+
+def chave(tipo, nome):
+    return f"{(tipo or '').strip()} {(nome or '').strip()}".strip().lower()
+
+
+def linhas(geom):
+    if not geom:
+        return []
+    return geom["coordinates"] if geom["type"] == "MultiLineString" else [geom["coordinates"]]
+
+
+def meio(geom):
+    pts = [p for l in linhas(geom) for p in l]
+    return pts[len(pts) // 2] if pts else (0, 0)
 
 
 def main():
-    dados = baixar()
+    hier = defaultdict(list)
+    for f in baixar(HIERARQUIA, "ST_TYPE,ST_NO,Hierarquia"):
+        p = f["properties"]
+        hier[chave(p["ST_TYPE"], p["ST_NO"])].append((meio(f["geometry"]), (p.get("Hierarquia") or "").strip()))
+
     feats = []
-    for w in dados.get("elements", []):
-        geo = w.get("geometry") or []
-        if w.get("type") != "way" or len(geo) < 2:
+    for f in baixar(LOGRADOUROS, "tx_tipo,tx_nome"):
+        p = f["properties"]
+        partes = []
+        for l in linhas(f["geometry"]):
+            c = []
+            for x, y in l:
+                ponto = [round(x, 5), round(y, 5)]
+                if not c or c[-1] != ponto:
+                    c.append(ponto)
+            if len(c) >= 2:
+                partes.append(c)
+        if not partes:
             continue
-        t = w.get("tags", {})
-        coords = []
-        for p in geo:
-            c = [round(p["lon"], 5), round(p["lat"], 5)]
-            if not coords or coords[-1] != c:
-                coords.append(c)
-        if len(coords) < 2:
-            continue
-        props = {"c": CLASSE[t["highway"]]}
-        if t.get("name"):
-            props["n"] = t["name"]
-        feats.append({"type": "Feature", "properties": props, "geometry": {"type": "LineString", "coordinates": coords}})
-    if len(feats) < 3000:
-        raise SystemExit(f"Arruamento veio com só {len(feats)} vias; não gravei.")
-    feats.sort(key=lambda f: (f["properties"]["c"], f["properties"].get("n", ""), f["geometry"]["coordinates"][0]))
+        k = chave(p["tx_tipo"], p["tx_nome"])
+        classe = "local"
+        if hier.get(k):
+            mx, my = meio(f["geometry"])
+            _, h = min(hier[k], key=lambda t: math.hypot(t[0][0] - mx, t[0][1] - my))
+            classe = CLASSE.get(h, "local")
+        props = {"c": classe}
+        nome = (p.get("tx_nome") or "").strip()
+        tipo = (p.get("tx_tipo") or "").strip()
+        if nome and nome not in ("-", "?"):
+            props["n"] = f"{tipo} {nome}".strip() if tipo and tipo != "Sem Tipo" else nome
+        geom = {"type": "LineString", "coordinates": partes[0]} if len(partes) == 1 else {"type": "MultiLineString", "coordinates": partes}
+        feats.append({"type": "Feature", "properties": props, "geometry": geom})
+
+    if len(feats) < 2500:
+        raise SystemExit(f"Arruamento veio com só {len(feats)} logradouros; não gravei.")
+    feats.sort(key=lambda f: (f["properties"]["c"], f["properties"].get("n", ""), json.dumps(f["geometry"]["coordinates"])[:40]))
     SAIDA.write_text(json.dumps({"type": "FeatureCollection", "features": feats}, ensure_ascii=False, separators=(",", ":")) + "\n")
-    print(f"{len(feats)} vias gravadas em {SAIDA.name}")
+    cont = defaultdict(int)
+    for f in feats:
+        cont[f["properties"]["c"]] += 1
+    print(f"{len(feats)} logradouros gravados em {SAIDA.name}: {dict(cont)}")
 
 
 if __name__ == "__main__":

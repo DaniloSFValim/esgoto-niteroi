@@ -1,6 +1,6 @@
-name: Gerar arruamento (OpenStreetMap)
+name: Gerar arruamento (SIGeo)
 
-# Baixa as ruas de Niterói do OpenStreetMap e grava public/dados/ruas.geojson.
+# Baixa os logradouros oficiais de Niterói (SIGeo) e grava public/dados/ruas.geojson.
 # Roda à mão (aba Actions) ou uma vez por mês; o Cloudflare publica no push.
 on:
   workflow_dispatch:
@@ -26,5 +26,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/dados/ruas.geojson
-          git commit -m "Arruamento do OpenStreetMap atualizado"
+          git commit -m "Arruamento do SIGeo atualizado"
           git push

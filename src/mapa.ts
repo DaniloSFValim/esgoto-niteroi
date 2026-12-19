@@ -44,7 +44,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     bounds: [[o, s], [l, n]],
     fitBoundsOptions: { padding: 24 },
     maxBounds: [[o - 0.15, s - 0.1], [l + 0.15, n + 0.1]],
-    attributionControl: { compact: true, customAttribution: 'Limites de bairros: Prefeitura de Niterói. Rede existente, ETEs e traçado da obra: Águas de Niterói. Ruas: © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' },
+    attributionControl: { compact: true, customAttribution: 'Limites de bairros: Prefeitura de Niterói. Rede existente, ETEs e traçado da obra: Águas de Niterói. Logradouros: SIGeo, Prefeitura de Niterói' },
     cooperativeGestures: true,
     locale: {
       'CooperativeGesturesHandler.WindowsHelpText': 'Use Ctrl + rolagem para aproximar o mapa',
@@ -117,7 +117,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   });
   mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
-  // arruamento (OpenStreetMap): entra por baixo da obra quando o arquivo existe; sem ele, o mapa segue igual
+  // arruamento oficial (SIGeo): entra por baixo da obra quando o arquivo existe; sem ele, o mapa segue igual
   mapa.once('load', async () => {
     const ruas = await fetch('/dados/ruas.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     if (!ruas) return;

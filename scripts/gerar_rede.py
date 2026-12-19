@@ -3,7 +3,9 @@
   dados-fonte/rede-esgoto/Rede_de_Esgoto.shp  -> public/dados/rede-esgoto-existente.geojson
   dados-fonte/etes/ETEs.shp                   -> public/dados/etes.geojson
 
-Origem em SIRGAS 2000 / UTM 23S (EPSG:31983); saída em WGS 84 (GeoJSON).
+O .prj dos arquivos diz SIRGAS 2000 / UTM 23S, mas as coordenadas estão em SAD69 / UTM 23S
+(EPSG:29193): lidas como SIRGAS, a rede cai ~65 m a sudoeste das ruas. Comparando com o
+arruamento do OpenStreetMap, a leitura como SAD69 é a que encaixa. Saída em WGS 84 (GeoJSON).
 A rede sai só com o traçado (sem diâmetro ou cota), simplificada a ~1 m.
 Uso: pip install pyshp pyproj shapely && python3 -I scripts/gerar_rede.py
 """
@@ -17,7 +19,7 @@ from shapely.geometry import LineString
 RAIZ = Path(__file__).resolve().parent.parent
 FONTE = RAIZ / 'dados-fonte'
 SAIDA = RAIZ / 'public' / 'dados'
-utm_para_wgs = Transformer.from_crs('EPSG:31983', 'EPSG:4326', always_xy=True).transform
+utm_para_wgs = Transformer.from_crs('EPSG:29193', 'EPSG:4326', always_xy=True).transform
 CASAS = 5  # ~1 m
 
 

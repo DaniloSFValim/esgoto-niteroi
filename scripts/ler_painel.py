@@ -199,14 +199,15 @@ def ler_obra():
     """Traçado do projeto da universalização, com a situação de cada trecho marcada pela concessionária."""
     U = "Universalização"
     linhas = consulta(coluna(U, "properties.fid"), coluna(U, "properties.LAYER"), coluna(U, "properties.LENGTH"),
-                      coluna(U, "Status"), coluna(U, "Latitude"), coluna(U, "Longitude"))
+                      coluna(U, "Status"), coluna(U, "Latitude"), coluna(U, "Longitude"), coluna(U, "Bacia"))
     trechos = {}
-    for fid, ano, comp, status, x, y in linhas:  # no painel, "Latitude" guarda a longitude e vice-versa
+    for fid, ano, comp, status, x, y, bacia in linhas:  # no painel, "Latitude" guarda a longitude e vice-versa
         if fid is None or x is None or y is None or status not in SITUACAO:
             continue
         x, y = num(x), num(y)
         lon, lat = (x, y) if x < -40 else (y, x)
-        t = trechos.setdefault(fid, {"ano": ano, "m": num(comp) or 0, "sit": SITUACAO[status], "pts": []})
+        bacia = limpa_bacia(bacia or "").replace("Toque-toque", "Toque-Toque") or None
+        t = trechos.setdefault(fid, {"ano": ano, "m": num(comp) or 0, "sit": SITUACAO[status], "bacia": bacia, "pts": []})
         p = (round(lon, 5), round(lat, 5))
         if p not in t["pts"]:
             t["pts"].append(p)
@@ -214,13 +215,13 @@ def ler_obra():
     for t in trechos.values():
         if len(t["pts"]) < 2:
             continue
-        g = grupos.setdefault((t["sit"], t["ano"]), {"m": 0.0, "linhas": []})
+        g = grupos.setdefault((t["sit"], t["ano"], t["bacia"]), {"m": 0.0, "linhas": []})
         g["m"] += t["m"]
         g["linhas"].append([list(p) for p in ordenar_vertices(t["pts"])])
     ordem = {"previsto": 0, "andamento": 1, "executado": 2}
-    feats = [{"type": "Feature", "properties": {"situacao": sit, "ano": ano, "km": round(g["m"] / 1000, 2)},
+    feats = [{"type": "Feature", "properties": {"situacao": sit, "ano": ano, "bacia": bacia, "km": round(g["m"] / 1000, 2)},
               "geometry": {"type": "MultiLineString", "coordinates": g["linhas"]}}
-             for (sit, ano), g in sorted(grupos.items(), key=lambda kv: (ordem[kv[0][0]], kv[0][1] or "9999"))]
+             for (sit, ano, bacia), g in sorted(grupos.items(), key=lambda kv: (ordem[kv[0][0]], kv[0][1] or "9999", kv[0][2] or ""))]
     if sum(len(f["geometry"]["coordinates"]) for f in feats) < 1000:
         raise SystemExit("Traçado do painel veio com menos de 1.000 trechos.")
     return {"type": "FeatureCollection", "features": feats}

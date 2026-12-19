@@ -458,7 +458,7 @@ section[id] { scroll-margin-top: 5.5rem; }
 .achado {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem;
   padding: 0.85rem 1rem; border-radius: 6px; background: rgb(255 255 255 / 0.08); border-left: 5px solid #ffffff;
-  animation: aparece 0.25s ease-out both;
+  animation: aparece 0.45s cubic-bezier(.2,.8,.2,1) both;
 }
 .achado--ano1 { border-left-color: var(--sinal); }
 .achado--ano2 { border-left-style: dashed; }
@@ -492,7 +492,7 @@ section[id] { scroll-margin-top: 5.5rem; }
 .corrida li { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--linha); }
 .corrida__valor { font-weight: 650; }
 .corrida__trilho { grid-column: 1 / -1; height: 0.65rem; background: var(--previsto-suave); border-radius: 0 3px 3px 0; }
-.corrida__barra { display: block; height: 100%; width: 0; background: var(--executado); border-radius: 0 3px 3px 0; transition: width 0.5s ease-out; }
+.corrida__barra { display: block; height: 100%; width: 0; background: var(--executado); border-radius: 0 3px 3px 0; transition: width 0.9s cubic-bezier(.25,.8,.3,1); }
 .corrida::after { content: 'Total: ' attr(data-total); display: block; padding-top: 0.5rem; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .corrida__barra, .achado { transition: none; animation: none; } }
 
@@ -544,8 +544,8 @@ section[id] { scroll-margin-top: 5.5rem; }
 /* troca de página (início ↔ números) sem piscar: o topo fica, o conteúdo desliza */
 @view-transition { navigation: auto; }
 .topo { view-transition-name: topo; }
-::view-transition-old(root) { animation: 160ms ease-in both pagina-sai; }
-::view-transition-new(root) { animation: 280ms cubic-bezier(.2,.8,.2,1) both pagina-entra; }
+::view-transition-old(root) { animation: 260ms ease-in both pagina-sai; }
+::view-transition-new(root) { animation: 480ms cubic-bezier(.2,.8,.2,1) both pagina-entra; }
 @keyframes pagina-sai { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes pagina-entra { from { opacity: 0; transform: translateY(14px); } }
 
@@ -556,10 +556,10 @@ section[id] { scroll-margin-top: 5.5rem; }
   /* entradas ao rolar, ligadas à própria rolagem (sem script); navegador sem suporte mostra tudo parado */
   @supports (animation-timeline: view()) {
     .secao__cab, .grafico, .corrida__controle, .mais, .tabela, .ranking {
-      animation: revela linear both; animation-timeline: view(); animation-range: entry 0% entry 40%;
+      animation: revela linear both; animation-timeline: view(); animation-range: entry 0% cover 30%;
     }
     .barras__barra, .ranking .barra {
-      transform-origin: left; animation: cresce linear both; animation-timeline: view(); animation-range: entry 20% cover 35%;
+      transform-origin: left; animation: cresce linear both; animation-timeline: view(); animation-range: entry 10% cover 50%;
     }
   }
 }
@@ -568,3 +568,33 @@ section[id] { scroll-margin-top: 5.5rem; }
 }
 @keyframes revela { from { opacity: 0; transform: translateY(28px); } }
 @keyframes cresce { from { transform: scaleX(0); } }
+
+/* legenda que filtra: bacias e camadas */
+.legenda__titulo { margin: 0.9rem 0 0.4rem; font-weight: 650; }
+.legenda__titulo:first-child { margin-top: 0; }
+.bacias { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.bacias button {
+  font: inherit; font-size: 0.85rem; padding: 0.35rem 0.75rem; border-radius: 999px; cursor: pointer; min-height: 32px;
+  border: 1px solid var(--linha); background: transparent; color: var(--tinta); transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+.bacias button:hover { border-color: var(--tinta); }
+.bacias button:active { transform: translateY(1px); }
+.bacias button[aria-checked='true'] { background: var(--executado); border-color: var(--executado); color: #0f1e33; font-weight: 650; }
+.camadas label { display: grid; grid-template-columns: 18px 28px 1fr; gap: 0.5rem; align-items: center; cursor: pointer; }
+.camadas li { display: block; }
+.camadas input { accent-color: var(--executado); width: 18px; height: 18px; margin: 0; }
+.camadas strong { color: var(--tinta); }
+
+/* cartão da rua sobre o mapa */
+.rua-card {
+  position: absolute; left: 12px; right: 12px; bottom: 34px; z-index: 3; max-width: 26rem;
+  display: grid; gap: 0.15rem; padding: 0.85rem 2.6rem 0.85rem 1rem; border-radius: 8px;
+  background: #ffffff; color: #0f1e33; box-shadow: 0 8px 26px rgb(4 18 40 / 0.45);
+  border-left: 5px solid var(--sinal); animation: aparece 0.45s cubic-bezier(.2,.8,.2,1) both;
+}
+.rua-card strong { font-size: 1.05rem; }
+.rua-card .achado__selo { color: #7a5a00; }
+.rua-card__texto { font-size: 0.9rem; color: #4b5a70; }
+.rua-card__voltar { justify-self: start; margin-top: 0.4rem; font: inherit; font-size: 0.9rem; font-weight: 650; border: 0; background: none; color: #143f78; padding: 0.2rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.18em; }
+.rua-card__fechar { position: absolute; top: 0.35rem; right: 0.4rem; width: 36px; height: 36px; font-size: 1.4rem; line-height: 1; border: 0; background: none; color: #4b5a70; cursor: pointer; border-radius: 4px; }
+.com-rua .perto { display: none; }

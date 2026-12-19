@@ -69,6 +69,18 @@ test('início: perto de mim resume a obra em volta', async ({ page, context }) =
   await expect(page.locator('.maplibregl-popup-content')).toContainText('500 m', { timeout: 15_000 });
 });
 
+test('mapa: filtro por bacia e camada de ZEIS', async ({ page }) => {
+  await page.goto('/');
+  const exec = page.locator('#legenda-mapa [data-km="executado"]');
+  await expect(exec).toHaveText(/km/, { timeout: 20_000 });
+  const total = await exec.textContent();
+  await page.locator('.bacias').getByRole('radio', { name: 'Sapê' }).click();
+  await expect(page.locator('.bacias').getByRole('radio', { name: 'Sapê' })).toHaveAttribute('aria-checked', 'true');
+  await expect(exec).not.toHaveText(total!);
+  await page.getByLabel(/Zonas Especiais de Interesse Social/).check();
+  await expect(page.getByLabel(/Zonas Especiais de Interesse Social/)).toBeChecked();
+});
+
 test('números: quadro de quantidades e 2027', async ({ page }) => {
   await page.goto('/numeros');
   const rede = page.locator('#quadro tbody tr').first();

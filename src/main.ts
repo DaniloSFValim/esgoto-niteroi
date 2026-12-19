@@ -439,7 +439,7 @@ function corrida(p: Painel) {
       i += 1;
       if (i >= meses.length) return parar();
       mostrar(i);
-    }, 550);
+    }, 1000);
   };
   botao.addEventListener('click', tocar);
   faixa.addEventListener('input', () => { parar(); mostrar(Number(faixa.value)); });
@@ -534,7 +534,11 @@ function buscaRapida(d: Dados) {
     if (!b) return;
     if (b.classList.contains('partilhar')) return gerarCartao(b, d);
     const m = await import('./mapa');
-    const ok = await m.destacarRua(b.dataset.nome!, b.dataset.dica || null);
+    const li = b.closest('li')!;
+    const ok = await m.destacarRua(b.dataset.nome!, b.dataset.dica || null, {
+      selo: li.querySelector('.achado__selo')?.textContent ?? '', texto: li.querySelector('.achado__texto')?.textContent ?? '',
+      voltar: () => { li.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); b.focus({ preventScroll: true }); },
+    });
     if (!ok) { b.textContent = 'Fora do mapa de ruas'; b.disabled = true; }
   });
   campo.value = new URLSearchParams(location.search).get('rua') ?? '';
@@ -587,7 +591,7 @@ function contarAoVer(raiz: ParentNode = document) {
     const obs = new IntersectionObserver((e) => {
       if (!e[0].isIntersecting) return;
       obs.disconnect();
-      const t0 = performance.now(), dur = 1100;
+      const t0 = performance.now(), dur = 2000;
       const passo = (t: number) => {
         const k = Math.min(1, (t - t0) / dur), v = alvo * (1 - (1 - k) ** 3);
         vis.textContent = k < 1 ? `${nf(casas).format(v)}${m[3]}` : final;

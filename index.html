@@ -7,7 +7,15 @@
   <meta name="description" content="Acompanhe onde a Águas de Niterói instalou rede de esgoto no primeiro ano da universalização e o que está previsto para 2027, por bacia, bairro e logradouro." />
   <meta property="og:title" content="Esgoto em Niterói: o que foi feito e o que vem em 2027" />
   <meta property="og:description" content="Rede coletora, ligações e elevatórias da universalização do esgotamento sanitário, com dados abertos." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:image" content="%SITE%/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="41,4 km de rede de esgoto instalados no primeiro ano e mais 90,7 km previstos para 2027" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#0d3b3a" />
+  <meta name="color-scheme" content="light dark" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 </head>
 <body>
@@ -46,7 +54,7 @@
       <dl class="numeros" id="numeros-ano1"></dl>
       <h3>Regiões que começaram primeiro</h3>
       <p class="secao__texto">As seis regiões priorizadas no início do programa, em novembro de 2025, e a situação informada pela concessionária.</p>
-      <div class="rolagem"><table class="tabela" id="tabela-regioes"></table></div>
+      <div class="rolagem" tabindex="0" role="region" aria-label="Tabela das regiões priorizadas"><table class="tabela" id="tabela-regioes"></table></div>
       <h3>Valor estimado por bacia</h3>
       <p class="secao__texto" id="fin-ano1-texto"></p>
       <div id="fin-ano1"></div>
@@ -78,7 +86,7 @@
       <h3>Por bacia</h3>
       <p class="secao__texto">Mesma escala em todas as bacias, para comparar quando e quanto cada uma recebe.</p>
       <div class="multiplos" id="multiplos"></div>
-      <div class="rolagem"><table class="tabela" id="tabela-bacias-2027"></table></div>
+      <div class="rolagem" tabindex="0" role="region" aria-label="Tabela das bacias em 2027"><table class="tabela" id="tabela-bacias-2027"></table></div>
     </section>
 
     <section class="secao" id="acompanhamento" aria-labelledby="acomp-titulo">
@@ -106,7 +114,8 @@
           <select id="filtro-bacia"><option value="">Todas</option></select>
         </label>
       </div>
-      <p class="secao__nota" id="ruas-contagem" aria-live="polite"></p>
+      <p class="filtro-ativo" id="filtro-bairro" hidden><span></span><button type="button" aria-label="Remover filtro de bairro">Remover</button></p>
+      <p class="secao__nota" id="ruas-contagem" aria-live="polite" tabindex="-1"></p>
       <div class="rolagem rolagem--alta" tabindex="0" role="region" aria-label="Lista de ruas"><table class="tabela tabela--ruas" id="tabela-ruas"></table></div>
     </section>
 

@@ -31,7 +31,11 @@ export function comDica(alvo: Element, html: () => string) {
 /* ------------------------------------------------------------ utilidades */
 function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, pai?: Element) {
   const e = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+  for (const [k, v] of Object.entries(attrs)) {
+    // var() em atributo de apresentação SVG não vale em todos os navegadores: vai para o style
+    if ((k === 'fill' || k === 'stroke') && String(v).includes('var(')) e.style.setProperty(k, String(v));
+    else e.setAttribute(k, String(v));
+  }
   pai?.appendChild(e);
   return e;
 }
@@ -154,7 +158,7 @@ export function acumulado(fig: HTMLElement, meses: string[], previsto: number[],
   if (temReal) {
     el('path', { d: linha(acR), fill: 'none', stroke: 'var(--executado)', 'stroke-width': 2 }, svg);
     const ult = acR.reduce<number>((a, v, i) => (v != null ? i : a), 0);
-    el('circle', { cx: sx(ult), cy: sy(acR[ult]!), r: 5, fill: 'var(--executado)', stroke: '#fff', 'stroke-width': 2 }, svg);
+    el('circle', { cx: sx(ult), cy: sy(acR[ult]!), r: 5, style: 'fill:var(--executado);stroke:var(--papel)', 'stroke-width': 2 }, svg);
     texto(svg, sx(ult) + 10, sy(acR[ult]!) + 4, `Realizado: ${km(acR[ult]!)}`, { class: 'rotulo-dado' });
   }
   meses.forEach((mm, i) => {
@@ -164,7 +168,7 @@ export function acumulado(fig: HTMLElement, meses: string[], previsto: number[],
   });
   fig.appendChild(svg);
   const cap = document.createElement('figcaption');
-  cap.innerHTML = '<svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" stroke="var(--previsto)" stroke-width="2" stroke-dasharray="6 4"/></svg> Previsto (cronograma da concessionária) &nbsp; <svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" stroke="var(--executado)" stroke-width="2"/></svg> Realizado (relatórios da concessionária)';
+  cap.innerHTML = '<svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" style="stroke:var(--previsto)" stroke-width="2" stroke-dasharray="6 4"/></svg> Previsto (cronograma da concessionária) &nbsp; <svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" style="stroke:var(--executado)" stroke-width="2"/></svg> Realizado (relatórios da concessionária)';
   fig.appendChild(cap);
 }
 

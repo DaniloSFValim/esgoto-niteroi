@@ -1,0 +1,10 @@
+{
+  // Site estático no Cloudflare Workers (Static Assets): sem código de servidor, só arquivos.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "esgoto-niteroi",
+  "compatibility_date": "2026-12-19",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

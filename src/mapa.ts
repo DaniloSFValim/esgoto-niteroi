@@ -11,7 +11,18 @@ const raio = (v: number, max: number, f = 1) => Math.sqrt(v / max) * RAIO_MAX * 
 /** Mesmo fator do estilo (circle-radius): 0,55 no zoom 10, 1 no 11,5, 2 no 14. */
 const fator = (z: number) => (z <= 10 ? 0.55 : z <= 11.5 ? 0.55 + ((z - 10) / 1.5) * 0.45 : z <= 14 ? 1 + ((z - 11.5) / 2.5) : 2);
 
+/** Cores do mapa lidas dos tokens do CSS, para seguir o modo claro ou escuro. */
+function cores() {
+  const css = getComputedStyle(document.documentElement);
+  const v = (n: string) => css.getPropertyValue(n).trim();
+  return {
+    agua: v('--agua'), bairro: v('--bairro'), bairroSem: v('--bairro-sem'), linha: v('--bairro-linha'),
+    destaque: v('--destaque'), executado: v('--executado'), papel: v('--papel'), tinta2: v('--tinta-2'),
+  };
+}
+
 export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, ranking: HTMLElement) {
+  const c = cores();
   const geo: FC = await fetch('/dados/bairros.geojson').then((r) => r.json());
   const comRede = geo.features.filter((f) => f.properties.rede_m > 0).sort((a, b) => b.properties.rede_m - a.properties.rede_m);
   const max = comRede[0].properties.rede_m;
@@ -61,10 +72,10 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
         rotulos: { type: 'geojson', data: rotulos },
       },
       layers: [
-        { id: 'agua', type: 'background', paint: { 'background-color': '#dfe9ec' } },
-        { id: 'bairros', type: 'fill', source: 'bairros', paint: { 'fill-color': ['case', ['>', ['get', 'rede_m'], 0], '#fbfcfc', '#e2e8e7'] } },
-        { id: 'bairros-linha', type: 'line', source: 'bairros', paint: { 'line-color': '#b7c6c4', 'line-width': 0.8 } },
-        { id: 'bairro-destaque', type: 'line', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'line-color': '#0d3b3a', 'line-width': 2.2 } },
+        { id: 'agua', type: 'background', paint: { 'background-color': c.agua } },
+        { id: 'bairros', type: 'fill', source: 'bairros', paint: { 'fill-color': ['case', ['>', ['get', 'rede_m'], 0], c.bairro, c.bairroSem] } },
+        { id: 'bairros-linha', type: 'line', source: 'bairros', paint: { 'line-color': c.linha, 'line-width': 0.8 } },
+        { id: 'bairro-destaque', type: 'line', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'line-color': c.destaque, 'line-width': 2.2 } },
         {
           id: 'circulos', type: 'circle', source: 'pontos',
           paint: {
@@ -73,8 +84,8 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
               10, ['*', ['sqrt', ['/', ['get', 'rede_m'], max]], RAIO_MAX * 0.55],
               11.5, ['*', ['sqrt', ['/', ['get', 'rede_m'], max]], RAIO_MAX],
               14, ['*', ['sqrt', ['/', ['get', 'rede_m'], max]], RAIO_MAX * 2]],
-            'circle-color': '#008f84', 'circle-opacity': 0.82,
-            'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
+            'circle-color': c.executado, 'circle-opacity': 0.82,
+            'circle-stroke-color': c.papel, 'circle-stroke-width': 2,
           },
         },
         {
@@ -84,19 +95,31 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
             'text-max-width': 7, 'text-variable-anchor': ['center', 'top', 'bottom'], 'text-radial-offset': 0.6,
           },
           paint: {
-            'text-color': ['case', ['>', ['get', 'rede_m'], 1500], '#ffffff', '#4b5f5e'],
-            'text-halo-color': ['case', ['>', ['get', 'rede_m'], 1500], '#006d64', '#ffffff'],
+            'text-color': ['case', ['>', ['get', 'rede_m'], 1500], '#ffffff', c.tinta2],
+            'text-halo-color': ['case', ['>', ['get', 'rede_m'], 1500], '#00574f', c.papel],
             'text-halo-width': 1.2,
           },
         },
       ],
     },
   });
+  // troca de modo claro/escuro com a página aberta
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    const n = cores();
+    mapa.setPaintProperty('agua', 'background-color', n.agua);
+    mapa.setPaintProperty('bairros', 'fill-color', ['case', ['>', ['get', 'rede_m'], 0], n.bairro, n.bairroSem]);
+    mapa.setPaintProperty('bairros-linha', 'line-color', n.linha);
+    mapa.setPaintProperty('bairro-destaque', 'line-color', n.destaque);
+    mapa.setPaintProperty('circulos', 'circle-color', n.executado);
+    mapa.setPaintProperty('circulos', 'circle-stroke-color', n.papel);
+    mapa.setPaintProperty('nomes', 'text-color', ['case', ['>', ['get', 'rede_m'], 1500], '#ffffff', n.tinta2]);
+    mapa.setPaintProperty('nomes', 'text-halo-color', ['case', ['>', ['get', 'rede_m'], 1500], '#00574f', n.papel]);
+  });
   mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
   const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '260px' });
   const conteudo = (p: PropsBairro) =>
-    `<div class="popup"><strong>${esc(p.nome)}</strong>${esc(metros(p.rede_m))} de rede<br>${esc(inteiro(p.ligacoes))} ligações · ${esc(p.logradouros)} ${p.logradouros === 1 ? 'logradouro' : 'logradouros'}</div>`;
+    `<div class="popup"><strong>${esc(p.nome)}</strong>${esc(metros(p.rede_m))} de rede<br>${esc(inteiro(p.ligacoes))} ligações · ${esc(p.logradouros)} ${p.logradouros === 1 ? 'logradouro' : 'logradouros'}<br><button type="button" data-bairro="${esc(p.nome)}">Ver as ruas deste bairro</button></div>`;
 
   const botoes = new Map<string, HTMLButtonElement>();
   const selecionar = (p: PropsBairro, voar: boolean) => {
@@ -105,6 +128,11 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     if (voar) mapa.easeTo({ center: p.centro, zoom: Math.max(mapa.getZoom(), 12.5) });
     botoes.forEach((b, nome) => b.setAttribute('aria-pressed', String(nome === p.nome)));
   };
+  // o botão do popup é recriado a cada setHTML: escuta delegada no contêiner do mapa
+  tela.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-bairro]');
+    if (b) window.dispatchEvent(new CustomEvent('ver-bairro', { detail: b.dataset.bairro }));
+  });
   popup.on('close', () => {
     mapa.setFilter('bairro-destaque', ['==', ['get', 'nome'], '']);
     botoes.forEach((b) => b.setAttribute('aria-pressed', 'false'));
@@ -133,9 +161,9 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
           const r = raio(v, max, f), cy = lh - 2 - r, topo = cy - r;
           const ly = Math.max(topo, yAnt + 15);
           yAnt = ly;
-          return `<circle cx="${rMax + 2}" cy="${cy}" r="${r}" fill="none" stroke="#4b5f5e"/>
-            <polyline points="${rMax + 2},${topo} ${rMax * 2 + 8},${topo} ${rMax * 2 + 14},${ly}" fill="none" stroke="#4b5f5e" stroke-dasharray="2 2"/>
-            <text x="${rMax * 2 + 18}" y="${ly + 4}" font-size="12" fill="#4b5f5e">${metros(v)}</text>`;
+          return `<circle cx="${rMax + 2}" cy="${cy}" r="${r}" fill="none" style="stroke:var(--tinta-2)"/>
+            <polyline points="${rMax + 2},${topo} ${rMax * 2 + 8},${topo} ${rMax * 2 + 14},${ly}" fill="none" style="stroke:var(--tinta-2)" stroke-dasharray="2 2"/>
+            <text x="${rMax * 2 + 18}" y="${ly + 4}" font-size="12" style="fill:var(--tinta-2)">${metros(v)}</text>`;
         }).join('');
       })()}</svg>
       <p class="secao__nota">A área do círculo é proporcional aos metros de rede. Bairros em cinza mais escuro não tiveram rede informada.</p>`;

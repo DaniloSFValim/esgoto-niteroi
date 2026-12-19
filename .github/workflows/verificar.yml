@@ -1,0 +1,33 @@
+name: Verificar
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Dados batem com as planilhas
+        run: |
+          pip install openpyxl
+          npm run dados
+          git diff --exit-code -- public/dados || (echo "Os dados publicados estão diferentes das planilhas: rode npm run dados e faça commit." && exit 1)
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Testes no navegador (computador e celular, com acessibilidade)
+        run: npx playwright test
+        env:
+          CI: true

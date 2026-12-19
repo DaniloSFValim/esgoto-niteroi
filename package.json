@@ -6,7 +6,11 @@
     "dados": "python3 -I scripts/gerar_dados.py",
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "imagem": "node scripts/gerar_imagem.mjs",
+    "typecheck": "tsc",
+    "test": "playwright test",
+    "deploy": "npm run build && wrangler deploy"
   },
   "author": "",
   "license": "CC-BY-4.0 (dados) / AGPL-3.0-only (código)",
@@ -15,9 +19,12 @@
     "maplibre-gl": "^5.24.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
     "@types/geojson": "^7946.0.16",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "wrangler": "^4.176.0"
   },
   "private": true,
   "type": "module"

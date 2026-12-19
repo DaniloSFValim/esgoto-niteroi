@@ -4,6 +4,9 @@ import { dataBr, decimal, esc, inteiro, km, mesLongo, metros, reais, semAcento }
 import type { Dados, Painel, Servico } from './tipos';
 import { compartilharCartao } from './cartao';
 import { faixaMeses, periodo, resumirBacias } from './bacias2027';
+import { iniciarPartes, irParaParte } from './partes';
+
+iniciarPartes();
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 /** As duas páginas (início e /numeros) usam este mesmo arquivo: cada bloco só roda se a página o tiver. */
@@ -538,7 +541,7 @@ function buscaRapida(d: Dados) {
     const li = b.closest('li')!;
     const ok = await m.destacarRua(b.dataset.nome!, b.dataset.dica || null, {
       selo: li.querySelector('.achado__selo')?.textContent ?? '', texto: li.querySelector('.achado__texto')?.textContent ?? '',
-      voltar: () => { li.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); b.focus({ preventScroll: true }); },
+      voltar: () => { irParaParte('rua'); li.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); b.focus({ preventScroll: true }); },
     });
     if (!ok) { b.textContent = 'Fora do mapa de ruas'; b.disabled = true; }
   });
@@ -623,6 +626,7 @@ function contarAoVer(raiz: ParentNode = document) {
 
 /** O menu marca a seção que está na tela. */
 function marcarSecaoAtual() {
+  if (document.body.classList.contains('em-partes')) return; // o menu já marca a parte
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.topo__nav a[href^="#"]')];
   const alvos = links.map((a) => document.getElementById(a.hash.slice(1))).filter(Boolean) as HTMLElement[];
   if (!alvos.length || !('IntersectionObserver' in window)) return;

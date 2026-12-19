@@ -702,3 +702,23 @@ section[id] { scroll-margin-top: 5.5rem; }
 .ficha .faixa + .faixa { margin-top: 2px; }
 .ficha a { color: var(--tinta); text-underline-offset: 0.2em; }
 .ficha a:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+/* ---------- fotos: faixas de ponta a ponta entre as seções */
+.foto { position: relative; margin: 0; background: var(--planta); overflow: hidden; }
+.foto img { display: block; width: 100%; height: clamp(15rem, 38vw, 32rem); object-fit: cover; }
+.foto figcaption {
+  position: absolute; inset: auto 0 0 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem;
+  padding: 3.5rem var(--margem) 1.1rem;
+  color: #ffffff; font-size: 0.95rem; line-height: 1.35;
+  /* véu azul-marinho só no pé da foto: texto branco com contraste acima de 7:1 */
+  background: linear-gradient(to top, rgb(10 35 71 / 0.92), rgb(10 35 71 / 0.6) 55%, transparent);
+}
+.foto figcaption span { font-weight: 600; max-width: 52ch; }
+.foto__credito { font-size: 0.78rem; opacity: 0.85; }
+.foto + .secao { border-top: 0; }
+@media (max-width: 560px) {
+  .foto img { height: 15rem; }
+  .foto figcaption { font-size: 0.88rem; padding-top: 3rem; }
+}
+.foto--por-do-sol img { object-position: center 55%; }
+.foto--ete img { object-position: center 45%; }

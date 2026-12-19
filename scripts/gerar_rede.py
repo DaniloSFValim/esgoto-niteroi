@@ -23,8 +23,14 @@ utm_para_wgs = Transformer.from_crs('EPSG:29193', 'EPSG:4326', always_xy=True).t
 CASAS = 5  # ~1 m
 
 
+# Mesmo lida como SAD69, a rede fica ~10 m ao norte das ruas (mediana de 6,5 m até o eixo da rua
+# mais próxima). Deslocando 9,5 m ao sul e 0,5 m a leste, a mediana cai para 2,5 m, o mesmo
+# encaixe do traçado da obra que vem do painel (3,3 m sem ajuste). Medido contra o OpenStreetMap.
+AJUSTE_E, AJUSTE_N = 0.5, -9.5
+
+
 def para_wgs(coords):
-    return [[round(v, CASAS) for v in utm_para_wgs(x, y)] for x, y in coords]
+    return [[round(v, CASAS) for v in utm_para_wgs(x + AJUSTE_E, y + AJUSTE_N)] for x, y in coords]
 
 
 def rede():
@@ -57,7 +63,7 @@ def etes():
     feats = []
     for s, rec in zip(r.shapes(), r.records()):
         d = dict(zip(campos, rec))
-        x, y = utm_para_wgs(*s.points[0])
+        x, y = utm_para_wgs(s.points[0][0] + AJUSTE_E, s.points[0][1] + AJUSTE_N)
         feats.append({
             'type': 'Feature',
             'properties': {

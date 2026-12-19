@@ -377,7 +377,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   const est: Estado = {
     lugar: u0.get('mapa') ?? '',
     sits: new Set(u0.get('sit')?.split(',').filter((s) => (SITS as readonly string[]).includes(s)) ?? SITS),
-    extras: new Set(u0.has('camadas') ? u0.get('camadas')!.split(',').filter(Boolean) : EXTRAS_PADRAO),
+    extras: new Set(u0.has('camadas') ? u0.get('camadas')!.split(',').filter((x) => EXTRAS_PADRAO.includes(x)) : EXTRAS_PADRAO),
     soCom: u0.get('com') === '1',
   };
   if (!est.sits.size) SITS.forEach((x) => est.sits.add(x));
@@ -414,7 +414,6 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   const EXTRAS: { id: string; nome: string; camadas: string[]; desenho: string }[] = [
     { id: 'rede', nome: 'Rede que já existia', camadas: ['rede'], desenho: traco('<line x1="1" y1="7" x2="27" y2="7" style="stroke:var(--rede-existente)" stroke-width="2" stroke-linecap="round"/>') },
     { id: 'etes', nome: 'Estações de tratamento', camadas: ['etes'], desenho: traco('<circle cx="14" cy="7" r="5.5" style="fill:var(--petroleo-ete);stroke:var(--papel)" stroke-width="2"/>') },
-    { id: 'comunidades', nome: 'Comunidades', camadas: ['comunidades', 'comunidades-linha'], desenho: traco('<defs><pattern id="hachura-leg" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--comunidade)" stroke-width="2"/></pattern></defs><rect x="2" y="1.5" width="24" height="11" rx="2" fill="url(#hachura-leg)" style="stroke:var(--comunidade)" stroke-width="1.4"/>') },
   ];
   const baciasKm = new Map<string, number>();
   for (const t of trechos) if (t.bacia) baciasKm.set(t.bacia, (baciasKm.get(t.bacia) ?? 0) + t.m);
@@ -476,7 +475,9 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     legenda.querySelector('#medido')!.textContent = medido ? `Medido na obra: ${km(medido)}. O traçado é marcado depois, por isso mostra menos.` : '';
     const soCom = legenda.querySelector<HTMLButtonElement>('[data-so-com]')!;
     soCom.setAttribute('aria-pressed', String(est.soCom));
-    if (est.soCom || tipo === 'comunidade') est.extras.add('comunidades');
+    // a camada de comunidades não tem botão próprio: aparece com o filtro de comunidades ou ao ir para uma comunidade
+    const verCom = est.soCom || tipo === 'comunidade';
+    for (const id of ['comunidades', 'comunidades-linha']) if (mapa.getLayer(id)) mapa.setLayoutProperty(id, 'visibility', verCom ? 'visible' : 'none');
     for (const k of EXTRAS) {
       const on = est.extras.has(k.id);
       legenda.querySelector(`[data-camada="${k.id}"]`)!.setAttribute('aria-pressed', String(on));
@@ -547,7 +548,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
       return aplicar(false);
     }
     const cam = alvo.closest<HTMLButtonElement>('button[data-camada]');
-    if (cam) { const id = cam.dataset.camada!; if (est.extras.has(id)) est.extras.delete(id); else est.extras.add(id); if (id === 'comunidades' && !est.extras.has(id)) est.soCom = false; return aplicar(false); }
+    if (cam) { const id = cam.dataset.camada!; if (est.extras.has(id)) est.extras.delete(id); else est.extras.add(id); return aplicar(false); }
     if (alvo.closest('button[data-so-com]')) { est.soCom = !est.soCom; return aplicar(true); }
     const ir = alvo.closest<HTMLButtonElement>('button[data-ir]');
     if (ir) { est.lugar = ir.dataset.ir!; aplicar(true); if (!naFolha()) levarAoMapa(); }

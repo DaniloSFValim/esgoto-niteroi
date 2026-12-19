@@ -93,7 +93,7 @@ test('mapa: filtros combinados, comunidades e estado no link', async ({ page, is
   // na folha do celular a rolagem é da própria folha
   await leg.locator('[data-so-com]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await leg.getByRole('button', { name: 'Só a obra em comunidades' }).click();
-  await expect(leg.getByRole('button', { name: 'Comunidades', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(leg.getByRole('button', { name: 'Comunidades', exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/com=1/);
   await expect(leg.locator('#onde-km')).toContainText('em comunidades da bacia Sapê');
   await expect(leg.locator('#com-ranking li').first()).toBeVisible();

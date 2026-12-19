@@ -170,8 +170,8 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
 .abertura .linha-esgoto { grid-column: 1 / -1; padding-right: var(--margem); margin-top: 2rem; }
 .abertura h1 {
   font-family: var(--titulo); font-stretch: 78%; font-weight: 800;
-  font-size: clamp(2.6rem, 5.2vw, 4.6rem); line-height: 0.95; letter-spacing: -0.01em;
-  color: var(--destaque); max-width: 12ch;
+  font-size: clamp(2.3rem, 3.7vw, 3.7rem); line-height: 0.95; letter-spacing: -0.01em;
+  color: var(--destaque); max-width: 15ch; text-wrap: balance;
 }
 .abertura__lede { font-size: 1.15rem; max-width: 40ch; margin: 0; color: var(--tinta-2); }
 
@@ -236,7 +236,7 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
   .abertura__mapa { min-height: 74dvh; border-left: 0; order: 0; grid-row: 1; grid-column: 1; border-top: 0; }
   .abertura h1 {
     grid-row: 1; grid-column: 1; align-self: start; z-index: 3; pointer-events: none;
-    font-size: clamp(2.2rem, 10vw, 3rem); max-width: none;
+    font-size: clamp(1.85rem, 8.4vw, 2.7rem); max-width: none;
     padding: 1.1rem 4.5rem 3.5rem var(--margem);
     background: linear-gradient(var(--planta) 35%, rgb(20 63 120 / 0.85) 60%, transparent);
   }

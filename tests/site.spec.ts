@@ -8,7 +8,7 @@ const br = (v: number, casas = 0) => new Intl.NumberFormat('pt-BR', { minimumFra
 
 test('início: números do painel, frase do andamento e 2027', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rede de esgoto em Niterói');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Universalização do saneamento em Niterói');
   const kmFeito = `${br(painel.executado.rede_m / 1000, 1)} km`, kmProg = `${br(painel.previsto_programa.rede_m / 1000, 1)} km`;
   await expect(page.locator('#tubo')).toHaveAttribute('aria-label', new RegExp(`${kmFeito}.*${kmProg}`));
   await expect(page.locator('#carimbo')).toContainText('SECONSER');

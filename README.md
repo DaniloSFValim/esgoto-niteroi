@@ -44,7 +44,8 @@ recomenda hoje para sites estáticos novos), configurado em `wrangler.jsonc`.
    final (ex.: `https://esgoto-niteroi.<sua-conta>.workers.dev` ou o domínio da
    Prefeitura). Ela entra na imagem de compartilhamento.
 4. A cada push na `main` o site é publicado sozinho; cada PR ganha um endereço de
-   prévia. Se um build falhar, o log fica em Workers & Pages > esgoto-niteroi >
+   prévia. Em Settings > Builds > Base de Prévias, o comando de preview deve ser
+   `npx wrangler versions upload` (`wrangler preview` não existe mais). Se um build falhar, o log fica em Workers & Pages > esgoto-niteroi >
    Deployments (o GitHub mostra só o resultado, não o log).
 
 **Endereço próprio:** em Settings > Domains & Routes, adicione um domínio. Um

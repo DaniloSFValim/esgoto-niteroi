@@ -37,7 +37,7 @@ test('início: busca da rua mostra a situação e leva ao mapa', async ({ page }
   await expect(page.locator('#achados li').first()).toContainText('Rua Mato Grosso');
   await expect(page.locator('#achados li').first()).toContainText('Rede instalada no primeiro ano');
   await expect(page).toHaveURL(/rua=mato\+grosso/);
-  await expect(page.locator('#legenda-mapa')).toContainText('Executado:', { timeout: 20_000 });
+  await expect(page.locator('#legenda-mapa')).toContainText('Executado', { timeout: 20_000 });
   const ver = page.locator('#achados li').first().getByRole('button', { name: 'Ver no mapa' });
   await ver.click();
   await expect(ver).toBeEnabled();
@@ -56,29 +56,29 @@ test('sem o arquivo do painel, a página continua com as planilhas', async ({ pa
 
 test('mapa mostra o traçado do projeto com a situação dos trechos', async ({ page }) => {
   await page.goto('/#mapa');
-  await expect(page.locator('#legenda-mapa')).toContainText('Executado:', { timeout: 20_000 });
-  await expect(page.locator('#legenda-mapa')).toContainText('Previsto:');
+  await expect(page.locator('#legenda-mapa')).toContainText('Executado', { timeout: 20_000 });
+  await expect(page.locator('#legenda-mapa')).toContainText('Previsto');
 });
 
 test('início: perto de mim resume a obra em volta', async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: -22.9028, longitude: -43.0960 });
   await page.goto('/');
-  await expect(page.locator('#legenda-mapa')).toContainText('Executado:', { timeout: 20_000 });
+  await expect(page.locator('#legenda-mapa')).toContainText('Executado', { timeout: 20_000 });
   await page.getByRole('button', { name: 'Perto de mim' }).first().click();
   await expect(page.locator('.maplibregl-popup-content')).toContainText('500 m', { timeout: 15_000 });
 });
 
-test('mapa: filtro por bacia e camada de ZEIS', async ({ page }) => {
+test('mapa: filtro por bacia e camada de comunidades', async ({ page }) => {
   await page.goto('/');
   const exec = page.locator('#legenda-mapa [data-km="executado"]');
   await expect(exec).toHaveText(/km/, { timeout: 20_000 });
   const total = await exec.textContent();
-  await page.locator('.bacias').getByRole('radio', { name: 'Sapê' }).click();
-  await expect(page.locator('.bacias').getByRole('radio', { name: 'Sapê' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByLabel('Bacia de esgotamento').selectOption('Sapê');
   await expect(exec).not.toHaveText(total!);
-  await page.getByLabel(/Zonas Especiais de Interesse Social/).check();
-  await expect(page.getByLabel(/Zonas Especiais de Interesse Social/)).toBeChecked();
+  await page.getByRole('switch', { name: /Comunidades/ }).check();
+  await expect(page.getByRole('switch', { name: /Comunidades/ })).toBeChecked();
+  await expect(page.locator('.situacao input')).toHaveCount(0);
 });
 
 test('números: quadro de quantidades e 2027', async ({ page }) => {

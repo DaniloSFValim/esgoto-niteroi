@@ -131,7 +131,7 @@ async function iniciar() {
 
   /* ---------- mapa */
   $('fora-mapa').textContent = `${km(d.ano1.rede_fora_do_mapa_m, 2)} de rede foram informados sem um bairro oficial (por exemplo, "Comunidades" ou "Condomínio") e não aparecem no mapa, mas estão na lista de ruas e nos totais.`;
-  import('./mapa').then((m) => m.montarMapa($('mapa-tela'), $('legenda-mapa'), $('ranking-bairros'))).catch(() => {
+  import('./mapa').then((m) => m.montarMapa($('mapa-tela'), $('legenda-mapa'), $('ranking-bairros'), $('lista-etes'))).catch(() => {
     $('mapa-tela').innerHTML = '<p style="padding:1rem">Não foi possível carregar o mapa. A lista ao lado e a busca de ruas continuam disponíveis.</p>';
   });
 

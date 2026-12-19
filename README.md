@@ -59,6 +59,7 @@ Pages > Upload assets.
 npm install
 npm run dev        # site local
 npm run dados      # regera public/dados a partir das planilhas
+python3 -I scripts/gerar_rede.py  # rede existente e ETEs (shapefiles em dados-fonte/; pip install pyshp pyproj shapely)
 npm run imagem     # regera public/og.png (imagem de compartilhamento)
 npm test           # testes no navegador: computador, celular, acessibilidade
 ```

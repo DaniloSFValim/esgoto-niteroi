@@ -1,0 +1,158 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "ETE Barreto",
+    "capacidade": "85 l/s",
+    "bairro": "Barreto",
+    "atende": "Barreto e Engenhoca",
+    "tratamento": "Nível secundário, com remoção de 90% de carga orgânica"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.09613,
+     -22.86233
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "ETE Camboinhas",
+    "capacidade": "116 l/s",
+    "bairro": "Camboinhas",
+    "atende": "Piratininga, Camboinhas, Jacaré, Cafubá e Jardim Imbuí",
+    "tratamento": "Nível terciário. Além da remoção de 90% da carga orgânica, essa unidade tem capacidade de retirar os compostos a base de nitrogênio e fósforo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.05705,
+     -22.95132
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "ETE Icaraí",
+    "capacidade": "1.350 l/s",
+    "bairro": "Icaraí",
+    "atende": "Boa Viagem, Charitas, Cubango, Icaraí, Ingá, Santa Rosa, São Francisco e Vital Brazil",
+    "tratamento": "Primário quimicamente assistido. A estação lança o efluente tratado no emissário submarino de Icaraí"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.10319,
+     -22.90896
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "ETE Itaipu",
+    "capacidade": "294 l/s",
+    "bairro": "Itaipú",
+    "atende": "Itaipu, Itacoatiara e Engenho do Mato",
+    "tratamento": "Nível terciário. Além da remoção de 90% da carga orgânica, essa unidade tem capacidade de retirar os compostos a base de nitrogênio e fósforo"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.03236,
+     -22.96019
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "ETE Jurujuba",
+    "capacidade": "30 l/s",
+    "bairro": "Jurujuba",
+    "atende": "Jurujuba",
+    "tratamento": "Nível secundário, com remoção de 90% da carga orgânica"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.11524,
+     -22.93305
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "ETE Maria Paula",
+    "capacidade": "63 l/s (3 módulos)",
+    "bairro": "Maria Paula",
+    "atende": "Maria Paula, Matapaca, Vila Progresso e Muriqui",
+    "tratamento": "Nível secundário, com remoção de 90% da carga orgânica"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.03119,
+     -22.88156
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "ETE Mocanguê",
+    "capacidade": "30 l/s",
+    "bairro": "Ilha da Conceição",
+    "atende": "Base naval do Mocanguê",
+    "tratamento": "Nível secundário, com remoção de 90% da carga orgânica"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.13808,
+     -22.86932
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "ETE Sapê",
+    "capacidade": null,
+    "bairro": "Sapê",
+    "atende": null,
+    "tratamento": null
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.05469,
+     -22.88558
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nome": "ETE Toque-Toque",
+    "capacidade": "525 l/s",
+    "bairro": "Centro",
+    "atende": "Centro de Niterói, Ponta D’Areia e parte do Fonseca",
+    "tratamento": "Nível secundário, com remoção de 90% da carga orgânica"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -43.12647,
+     -22.88572
+    ]
+   }
+  }
+ ]
+}

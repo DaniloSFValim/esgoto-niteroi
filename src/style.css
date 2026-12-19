@@ -27,6 +27,8 @@
   --bairro: #fbfcfc;
   --bairro-sem: #e6ebea;
   --bairro-linha: #b7c6c4;
+  --rede-existente: #8a9e9b;
+  --petroleo-ete: #0d3b3a;
   --sombra: rgb(13 59 58 / 0.16);
   --fonte: 'Public Sans Variable', system-ui, sans-serif;
   --titulo: 'Archivo Variable', 'Arial Narrow', system-ui, sans-serif;
@@ -63,6 +65,8 @@
     --bairro: #1f3533;
     --bairro-sem: #172a28;
     --bairro-linha: #3b5552;
+    --rede-existente: #5b7774;
+    --petroleo-ete: #d8efec;
     --sombra: rgb(0 0 0 / 0.5);
   }
   .maplibregl-popup-content { background: var(--papel); color: var(--tinta); }
@@ -327,3 +331,10 @@ section[id] { scroll-margin-top: 5.5rem; }
   .tabela--quadro td.n { font-size: 1.05rem; }
   .traco { width: 1.75rem; }
 }
+
+.legenda__itens { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.35rem; font-size: 0.88rem; color: var(--tinta-2); }
+.legenda__itens li { display: grid; grid-template-columns: 28px 1fr; gap: 0.5rem; align-items: center; }
+.legenda__itens svg { display: block; }
+.secao .mapa__subtitulo { font-family: var(--titulo); font-stretch: 88%; font-size: 1.05rem; margin: 0.5rem 0 0; }
+.ranking--etes { max-height: none; }
+.popup__nota { display: block; margin-top: 0.3rem; font-size: 0.82rem; color: var(--tinta-2); }

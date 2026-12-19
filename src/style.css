@@ -141,7 +141,8 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
 .topo__setor { font-size: 0.82rem; color: var(--tinta-2); }
 .topo__nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.4rem; font-size: 0.93rem; }
 .topo__nav a { color: var(--tinta); text-decoration: none; padding: 0.3rem 0; border-bottom: 2px solid transparent; transition: border-color 0.2s; }
-.topo__nav a:hover { border-bottom-color: var(--executado); }
+.topo__nav a:hover, .topo__nav a[aria-current='true'] { border-bottom-color: var(--executado); }
+.topo__nav a[aria-current='true'] { font-weight: 650; }
 
 /* ------------------------------------------------------------ abertura: prancha milimetrada */
 .abertura {
@@ -495,7 +496,8 @@ section[id] { scroll-margin-top: 5.5rem; }
 .mais:hover { background: var(--executado-suave); }
 .mais:active { transform: translateY(1px); }
 .mais__titulo { font-family: var(--titulo); font-stretch: 82%; font-weight: 780; font-size: 1.6rem; color: var(--destaque); }
-.mais__titulo::after { content: ' →'; }
+.mais__titulo::after { content: '→'; display: inline-block; margin-left: 0.4rem; transition: transform 0.25s cubic-bezier(.3,1.4,.5,1); }
+.mais:hover .mais__titulo::after, .mais:focus-visible .mais__titulo::after { transform: translateX(6px); }
 .mais span:not(.mais__titulo) { color: var(--tinta-2); }
 
 /* página de números */
@@ -504,3 +506,32 @@ section[id] { scroll-margin-top: 5.5rem; }
 .pagina-dados .secao:first-of-type { border-top: 0; }
 .pagina-dados .ranking li { display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.75rem; padding: 0.45rem 0.25rem; }
 .pagina-dados .ranking li small { grid-column: 1 / -1; color: var(--tinta-2); }
+
+/* ------------------------------------------------------------ acabamento: movimento */
+/* troca de página (início ↔ números) sem piscar: o topo fica, o conteúdo desliza */
+@view-transition { navigation: auto; }
+.topo { view-transition-name: topo; }
+::view-transition-old(root) { animation: 160ms ease-in both pagina-sai; }
+::view-transition-new(root) { animation: 280ms cubic-bezier(.2,.8,.2,1) both pagina-entra; }
+@keyframes pagina-sai { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes pagina-entra { from { opacity: 0; transform: translateY(14px); } }
+
+.achado { transition: background 0.2s, transform 0.2s; }
+.achado:hover { background: rgb(255 255 255 / 0.13); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* entradas ao rolar, ligadas à própria rolagem (sem script); navegador sem suporte mostra tudo parado */
+  @supports (animation-timeline: view()) {
+    .secao__cab, .grafico, .corrida__controle, .mais, .tabela, .ranking {
+      animation: revela linear both; animation-timeline: view(); animation-range: entry 0% entry 40%;
+    }
+    .barras__barra, .ranking .barra {
+      transform-origin: left; animation: cresce linear both; animation-timeline: view(); animation-range: entry 20% cover 35%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+@keyframes revela { from { opacity: 0; transform: translateY(28px); } }
+@keyframes cresce { from { transform: scaleX(0); } }

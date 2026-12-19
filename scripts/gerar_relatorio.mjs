@@ -47,7 +47,7 @@ const r1 = d.ano1.resumo.TOTAL;
 // gravado por scripts/ler_painel.py). Cada período termina na data da atualização do painel.
 const hist = readFileSync(new URL('../public/dados/historico-diario.csv', import.meta.url), 'utf8').trim().split('\n').slice(1)
   .map((l) => { const [data, bacia, acum, lig, rec, eee] = l.split(','); return { data, bacia, acum: +acum, lig: +lig, rec: +rec, eee: +eee }; });
-const PERIODOS = [1, 3, 6, 12];
+const PERIODOS = [1, 3, 6, 12, 'inicio'];
 const CONTRATO = 'Contrato de Concessão nº 09/97 (abastecimento de água e esgotamento sanitário): a concedente é a ION, Empresa de Infraestrutura e Obras de Niterói, que regula e fiscaliza a concessão. A divulgação destes dados é da Secretaria de Conservação e Serviços Públicos (SECONSER).';
 const iso = (dt) => dt.toISOString().slice(0, 10);
 const diaBr = (d) => d.split('-').reverse().join('/');
@@ -66,8 +66,10 @@ const prevAte = (d) => {
 const diaAntes = (d) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() - 1); return iso(t); };
 
 function evolucao(nMeses) {
+  // nMeses = 'inicio': desde o primeiro lançamento do painel (começo da universalização)
   const f = new Date(`${fimDados}T12:00:00Z`);
-  const i = new Date(f); i.setUTCMonth(i.getUTCMonth() - nMeses); i.setUTCDate(i.getUTCDate() + 1);
+  const i = nMeses === 'inicio' ? new Date(`${hist[0].data}T12:00:00Z`) : new Date(f);
+  if (nMeses !== 'inicio') { i.setUTCMonth(i.getUTCMonth() - nMeses); i.setUTCDate(i.getUTCDate() + 1); }
   const ini = iso(i), fim = fimDados, antes = diaAntes(ini);
   const conta = (bacia, de, ate) => ({
     rede: acumAte(bacia, ate) - acumAte(bacia, diaAntes(de)), lig: somaEntre(bacia, de, ate, 'lig'),
@@ -86,7 +88,7 @@ function evolucao(nMeses) {
   }
   const tetoMes = Math.max(...linhas.map((l) => Math.max(l.rede, l.prev)), 1);
   const bacias = painel.por_bacia.map((b) => ({ bacia: b.bacia, ...conta(b.bacia, ini, fim), acum: b.rede_m })).sort((a, b) => b.rede - a.rede);
-  const nome = nMeses === 1 ? 'Último mês' : `Últimos ${nMeses} meses`;
+  const nome = nMeses === 'inicio' ? 'Desde o início da universalização' : nMeses === 1 ? 'Último mês' : `Últimos ${nMeses} meses`;
   const rotulo = `${nome}: de ${diaBr(ini)} a ${diaBr(fim)}`;
   return { ini, fim, rotulo, html: `
 <section>
@@ -221,13 +223,13 @@ ${periodo ? '' : `<section>
 const navegador = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const pagina = await navegador.newPage();
 const rodape = (extra) => `<div style="font:7pt sans-serif;color:#4b5a70;width:100%;padding:0 14mm;display:flex;justify-content:space-between"><span>Universalização do saneamento em Niterói${extra} · dados de ${dataBr(painel.atualizado_em)}</span><span>página <span class="pageNumber"></span> de <span class="totalPages"></span></span></div>`;
-const saidas = [{ arq: 'relatorio.pdf', periodo: null }, ...PERIODOS.map((p) => ({ arq: `relatorio-${p}m.pdf`, periodo: evolucao(p), n: p }))];
+const saidas = [{ arq: 'relatorio.pdf', periodo: null }, ...PERIODOS.map((p) => ({ arq: p === 'inicio' ? 'relatorio-inicio.pdf' : `relatorio-${p}m.pdf`, periodo: evolucao(p), n: p }))];
 for (const { arq, periodo, n: p } of saidas) {
   await pagina.setContent(documento(periodo), { waitUntil: 'load' });
   await pagina.pdf({
     path: new URL(`../public/${arq}`, import.meta.url).pathname, format: 'A4', printBackground: true, preferCSSPageSize: true,
     displayHeaderFooter: true, headerTemplate: '<span></span>',
-    footerTemplate: rodape(p ? ` · ${p === 1 ? 'último mês' : `últimos ${p} meses`}` : ''),
+    footerTemplate: rodape(p ? ` · ${p === 'inicio' ? 'desde o início' : p === 1 ? 'último mês' : `últimos ${p} meses`}` : ''),
   });
   console.log(`public/${arq} gerado`);
 }

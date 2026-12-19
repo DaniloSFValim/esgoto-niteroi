@@ -22,7 +22,7 @@ test('início: números do painel, frase do andamento e 2027', async ({ page }) 
   await expect(page.locator('a.mais')).toHaveAttribute('href', '/numeros');
   await expect(page.locator('.rodape')).toContainText('Contrato de Concessão nº 09/97');
   await expect(page.locator('.rodape')).toContainText('ION, Empresa de Infraestrutura e Obras de Niterói');
-  for (const arq of ['relatorio.pdf', 'relatorio-1m.pdf', 'relatorio-3m.pdf', 'relatorio-6m.pdf', 'relatorio-12m.pdf']) {
+  for (const arq of ['relatorio.pdf', 'relatorio-1m.pdf', 'relatorio-3m.pdf', 'relatorio-6m.pdf', 'relatorio-12m.pdf', 'relatorio-inicio.pdf']) {
     const pdf = await page.request.get(`/${arq}`);
     expect(pdf.ok(), arq).toBeTruthy();
     expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF');

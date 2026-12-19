@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "imagem": "node scripts/gerar_imagem.mjs",
+    "relatorio": "node scripts/gerar_relatorio.mjs",
     "typecheck": "tsc",
     "test": "playwright test",
     "deploy": "npm run build && wrangler deploy"

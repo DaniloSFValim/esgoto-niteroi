@@ -724,6 +724,8 @@ section[id] { scroll-margin-top: 5.5rem; }
 .em-partes [data-parte]:not(.parte--ativa) {
   /* fora da tela, mas com a largura real: os gráficos se medem certo e entram quando a parte aparece */
   position: absolute; left: -300vw; top: 0; width: 100%; visibility: hidden;
+  /* sem altura: a parte escondida não pode esticar a página (deixava um vão enorme abaixo da parte aberta) */
+  height: 0; overflow: hidden;
 }
 .capa { position: relative; margin: -3.5rem calc(50% - 50vw) 2.25rem; background: var(--planta); overflow: hidden; }
 .capa img { display: block; width: 100%; height: clamp(14rem, 34vw, 26rem); object-fit: cover; }
@@ -753,3 +755,17 @@ section[id] { scroll-margin-top: 5.5rem; }
 
 /* a capa vai de ponta a ponta (100vw); o pedaço sob a barra de rolagem é cortado sem criar rolagem lateral */
 body { overflow-x: clip; }
+
+/* ---------- relatório em PDF (gerado por scripts/gerar_relatorio.mjs) */
+.baixar-pdf {
+  display: inline-flex; align-items: center; gap: 0.55rem; margin-top: 1rem; padding: 0.7rem 1.1rem; min-height: 44px;
+  font-weight: 650; color: var(--sobre-destaque); background: var(--destaque); text-decoration: none; border-radius: 4px;
+}
+.baixar-pdf::before {
+  content: ''; width: 1.05rem; height: 1.05rem; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m0 0l-5-5m5 5l5-5M4 19h16'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12m0 0l-5-5m5 5l5-5M4 19h16'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.baixar-pdf:hover { filter: brightness(1.12); }
+.baixar-pdf:active { transform: translateY(1px); }
+.baixar-pdf:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }

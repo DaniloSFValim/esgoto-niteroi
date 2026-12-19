@@ -1,0 +1,30 @@
+name: Gerar arruamento (OpenStreetMap)
+
+# Baixa as ruas de Niterói do OpenStreetMap e grava public/dados/ruas.geojson.
+# Roda à mão (aba Actions) ou uma vez por mês; o Cloudflare publica no push.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 13 1 * *'
+
+permissions:
+  contents: write
+
+jobs:
+  ruas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -I scripts/gerar_ruas.py
+      - name: Gravar se mudou
+        run: |
+          if git diff --quiet -- public/dados/ruas.geojson && git ls-files --error-unmatch public/dados/ruas.geojson >/dev/null 2>&1; then echo "Sem mudança."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/dados/ruas.geojson
+          git commit -m "Arruamento do OpenStreetMap atualizado"
+          git push

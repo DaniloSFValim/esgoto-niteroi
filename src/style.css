@@ -458,7 +458,7 @@ section[id] { scroll-margin-top: 5.5rem; }
 .achado {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem;
   padding: 0.85rem 1rem; border-radius: 6px; background: rgb(255 255 255 / 0.08); border-left: 5px solid #ffffff;
-  animation: aparece 0.25s ease-out both;
+  animation: aparece 0.45s cubic-bezier(.2,.8,.2,1) both;
 }
 .achado--ano1 { border-left-color: var(--sinal); }
 .achado--ano2 { border-left-style: dashed; }
@@ -492,7 +492,7 @@ section[id] { scroll-margin-top: 5.5rem; }
 .corrida li { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--linha); }
 .corrida__valor { font-weight: 650; }
 .corrida__trilho { grid-column: 1 / -1; height: 0.65rem; background: var(--previsto-suave); border-radius: 0 3px 3px 0; }
-.corrida__barra { display: block; height: 100%; width: 0; background: var(--executado); border-radius: 0 3px 3px 0; transition: width 0.5s ease-out; }
+.corrida__barra { display: block; height: 100%; width: 0; background: var(--executado); border-radius: 0 3px 3px 0; transition: width 0.9s cubic-bezier(.25,.8,.3,1); }
 .corrida::after { content: 'Total: ' attr(data-total); display: block; padding-top: 0.5rem; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .corrida__barra, .achado { transition: none; animation: none; } }
 
@@ -544,8 +544,8 @@ section[id] { scroll-margin-top: 5.5rem; }
 /* troca de página (início ↔ números) sem piscar: o topo fica, o conteúdo desliza */
 @view-transition { navigation: auto; }
 .topo { view-transition-name: topo; }
-::view-transition-old(root) { animation: 160ms ease-in both pagina-sai; }
-::view-transition-new(root) { animation: 280ms cubic-bezier(.2,.8,.2,1) both pagina-entra; }
+::view-transition-old(root) { animation: 260ms ease-in both pagina-sai; }
+::view-transition-new(root) { animation: 480ms cubic-bezier(.2,.8,.2,1) both pagina-entra; }
 @keyframes pagina-sai { to { opacity: 0; transform: translateY(-6px); } }
 @keyframes pagina-entra { from { opacity: 0; transform: translateY(14px); } }
 
@@ -556,10 +556,10 @@ section[id] { scroll-margin-top: 5.5rem; }
   /* entradas ao rolar, ligadas à própria rolagem (sem script); navegador sem suporte mostra tudo parado */
   @supports (animation-timeline: view()) {
     .secao__cab, .grafico, .corrida__controle, .mais, .tabela, .ranking {
-      animation: revela linear both; animation-timeline: view(); animation-range: entry 0% entry 40%;
+      animation: revela linear both; animation-timeline: view(); animation-range: entry 0% cover 30%;
     }
     .barras__barra, .ranking .barra {
-      transform-origin: left; animation: cresce linear both; animation-timeline: view(); animation-range: entry 20% cover 35%;
+      transform-origin: left; animation: cresce linear both; animation-timeline: view(); animation-range: entry 10% cover 50%;
     }
   }
 }
@@ -568,3 +568,50 @@ section[id] { scroll-margin-top: 5.5rem; }
 }
 @keyframes revela { from { opacity: 0; transform: translateY(28px); } }
 @keyframes cresce { from { transform: scaleX(0); } }
+
+/* legenda que filtra: bacias e camadas */
+.legenda__titulo { margin: 0.9rem 0 0.4rem; font-weight: 650; }
+.legenda__titulo:first-child { margin-top: 0; }
+.legenda__topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.4rem; }
+.legenda__topo .legenda__titulo { margin: 0; }
+.bacia-filtro select {
+  font: inherit; font-size: 0.95rem; color: var(--tinta); background: transparent;
+  border: 1px solid color-mix(in srgb, var(--tinta) 45%, transparent); border-radius: 6px;
+  padding: 0.45rem 2rem 0.45rem 0.7rem; min-height: 44px; cursor: pointer; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 16px) 55%, calc(100% - 11px) 55%; background-size: 5px 5px; background-repeat: no-repeat;
+  transition: border-color 0.2s;
+}
+.bacia-filtro select:hover { border-color: var(--tinta); }
+.bacia-filtro option { color: #0f1e33; background: #fff; }
+.situacao li { display: grid; grid-template-columns: 28px 1fr auto; gap: 0.6rem; align-items: center; }
+.situacao strong { color: var(--tinta); font-variant-numeric: tabular-nums; }
+.extras li, .situacao li { width: 100%; }
+.extras li { display: block; }
+.extras label { width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 0.6rem; align-items: center; cursor: pointer; min-height: 40px; }
+.extras input[role='switch'] {
+  appearance: none; margin: 0; width: 40px; height: 24px; border-radius: 12px; position: relative; cursor: pointer;
+  background: color-mix(in srgb, var(--tinta) 22%, transparent); border: 1px solid color-mix(in srgb, var(--tinta) 55%, transparent);
+  transition: background 0.2s, border-color 0.2s;
+}
+.extras input[role='switch']::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--tinta); transition: transform 0.2s;
+}
+.extras input[role='switch']:checked { background: var(--executado); border-color: var(--executado); }
+.extras input[role='switch']:checked::after { transform: translateX(16px); background: #0f1e33; }
+.extras input[role='switch']:focus-visible { outline: 2px solid var(--executado); outline-offset: 3px; }
+
+/* cartão da rua sobre o mapa */
+.rua-card {
+  position: absolute; left: 12px; right: 12px; bottom: 34px; z-index: 3; max-width: 26rem;
+  display: grid; gap: 0.15rem; padding: 0.85rem 2.6rem 0.85rem 1rem; border-radius: 8px;
+  background: #ffffff; color: #0f1e33; box-shadow: 0 8px 26px rgb(4 18 40 / 0.45);
+  border-left: 5px solid var(--sinal); animation: aparece 0.45s cubic-bezier(.2,.8,.2,1) both;
+}
+.rua-card strong { font-size: 1.05rem; }
+.rua-card .achado__selo { color: #7a5a00; }
+.rua-card__texto { font-size: 0.9rem; color: #4b5a70; }
+.rua-card__voltar { justify-self: start; margin-top: 0.4rem; font: inherit; font-size: 0.9rem; font-weight: 650; border: 0; background: none; color: #143f78; padding: 0.2rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.18em; }
+.rua-card__fechar { position: absolute; top: 0.35rem; right: 0.4rem; width: 36px; height: 36px; font-size: 1.4rem; line-height: 1; border: 0; background: none; color: #4b5a70; cursor: pointer; border-radius: 4px; }
+.com-rua .perto { display: none; }

@@ -69,7 +69,7 @@ export function desenharTubo(fig: HTMLElement, feitoM: number, previstoM: number
   const escala: string[] = [];
   for (let k = 0; k * 1000 <= total; k += 10) {
     const feito = k * 1000 <= feitoM;
-    pvs.push(`<i class="pv${feito ? ' pv--feito' : ''}" style="left:${pct(k * 1000)}%"></i>`);
+    pvs.push(`<i class="pv${feito ? ' pv--feito' : ''}" style="left:${pct(k * 1000)}%${feito ? `;--t:${((k * 1000) / feitoM).toFixed(3)}` : ''}"></i>`);
     if (k % passoEscala === 0) escala.push(`<span style="left:${pct(k * 1000)}%">${k === 0 ? '0 km' : k}</span>`);
   }
   fig.setAttribute('role', 'img');

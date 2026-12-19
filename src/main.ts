@@ -2,6 +2,7 @@ import './style.css';
 import { barrasHorizontais, barrasMensais, curvaAcumulada, desenharTubo, tetoBonito, type Serie } from './graficos';
 import { dataBr, decimal, esc, inteiro, km, mesLongo, metros, reais, semAcento } from './formato';
 import type { Dados, Painel, Servico } from './tipos';
+import { compartilharCartao } from './cartao';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -216,7 +217,7 @@ async function iniciar() {
   busca.value = estado.q;
   sel.value = estado.bacia;
 
-  type Coluna<T> = { id: string; nome: string; num?: boolean; valor: (x: T) => string | number | null; html?: (x: T) => string };
+  type Coluna<T> = { id: string; nome: string; num?: boolean; semOrdem?: boolean; valor: (x: T) => string | number | null; html?: (x: T) => string };
   type Item1 = Dados['ano1']['itens'][number];
   type Item2 = Dados['ano2']['logradouros'][number];
   const COLS1: Coluna<Item1>[] = [
@@ -226,12 +227,16 @@ async function iniciar() {
     { id: 'bacia', nome: 'Bacia', valor: (i) => i.bacia },
     { id: 'rede', nome: 'Rede', num: true, valor: (i) => i.rede_m, html: (i) => metros(i.rede_m) },
     { id: 'ligacoes', nome: 'Ligações', num: true, valor: (i) => i.ligacoes, html: (i) => inteiro(i.ligacoes) },
+    { id: 'cartao', nome: 'Compartilhar', semOrdem: true, valor: () => null,
+      html: (i) => `<button type="button" class="partilhar" data-lista="ano1" data-k="${d.ano1.itens.indexOf(i)}" aria-label="Gerar cartão de ${esc(i.logradouro)} para compartilhar">Cartão</button>` },
   ];
   const COLS2: Coluna<Item2>[] = [
     { id: 'logradouro', nome: 'Logradouro', valor: (l) => l.logradouro },
     { id: 'bacia', nome: 'Bacia', valor: (l) => l.bacia },
     { id: 'obs', nome: 'Observação', valor: (l) => l.possivel_repeticao_de ?? '',
       html: (l) => (l.possivel_repeticao_de ? `Parece ser o mesmo que "${esc(l.possivel_repeticao_de)}"` : '') },
+    { id: 'cartao', nome: 'Compartilhar', semOrdem: true, valor: () => null,
+      html: (l) => `<button type="button" class="partilhar" data-lista="ano2" data-k="${d.ano2.logradouros.indexOf(l)}" aria-label="Gerar cartão de ${esc(l.logradouro)} para compartilhar">Cartão</button>` },
   ];
 
   function tabelaOrdenavel<T>(cols: Coluna<T>[], itens: T[]) {
@@ -244,6 +249,7 @@ async function iniciar() {
       return (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'pt-BR')) * sinal;
     });
     const cab = cols.map((c) => {
+      if (c.semOrdem) return `<th class="${c.num ? 'n' : ''}"><span class="visualmente-oculto">${esc(c.nome)}</span></th>`;
       const ativa = c.id === col.id;
       const sort = ativa ? (estado.desc ? 'descending' : 'ascending') : 'none';
       return `<th class="${c.num ? 'n' : ''}" aria-sort="${sort}"><button type="button" class="ordenar" data-col="${c.id}">${esc(c.nome)}<span aria-hidden="true">${ativa ? (estado.desc ? ' ▼' : ' ▲') : ''}</span></button></th>`;
@@ -276,7 +282,36 @@ async function iniciar() {
     if (!tabela.querySelector('tbody tr')) tabela.querySelector('tbody')!.innerHTML = '<tr><td colspan="6">Nenhum resultado. Tente só parte do nome, sem "Rua" ou "Travessa", ou escolha "Todas" as bacias.</td></tr>';
     gravarEstado(estado);
   };
-  $('tabela-ruas').addEventListener('click', (e) => {
+  $('tabela-ruas').addEventListener('click', async (e) => {
+    const cartao = (e.target as HTMLElement).closest<HTMLButtonElement>('button.partilhar');
+    if (cartao) {
+      const k = Number(cartao.dataset.k);
+      const base = `${location.origin}/`;
+      const dados = cartao.dataset.lista === 'ano1'
+        ? (() => {
+          const i = d.ano1.itens[k];
+          const partes = [i.rede_m ? `${metros(i.rede_m)} de rede coletora` : '', i.ligacoes ? `${inteiro(i.ligacoes)} ${i.ligacoes === 1 ? 'ligação' : 'ligações'}` : ''].filter(Boolean);
+          return { logradouro: i.logradouro, situacao: 'executado' as const, linha1: `${partes.join(' e ') || 'Rede instalada'}, de novembro de 2025 a dezembro de 2026.`,
+            linha2: [i.bairro_informado && `Bairro ${i.bairro_informado}`, i.bacia && `Bacia ${i.bacia}`].filter(Boolean).join('. ') + '.', link: base };
+        })()
+        : (() => {
+          const l = d.ano2.logradouros[k];
+          return { logradouro: l.logradouro, situacao: 'previsto' as const, linha1: 'Está na lista da concessionária para receber rede em 2027.', linha2: `Bacia ${l.bacia}. O cronograma pode mudar durante a obra.`, link: base };
+        })();
+      const texto = cartao.textContent;
+      cartao.textContent = 'Gerando…';
+      cartao.disabled = true;
+      try {
+        const r = await compartilharCartao(dados);
+        cartao.textContent = r === 'baixado' ? 'Baixado' : texto;
+      } catch {
+        cartao.textContent = 'Falhou, tente de novo';
+      } finally {
+        cartao.disabled = false;
+        setTimeout(() => { cartao.textContent = texto; }, 2500);
+      }
+      return;
+    }
     const bt = (e.target as HTMLElement).closest<HTMLButtonElement>('button.ordenar');
     if (!bt) return;
     const id = bt.dataset.col!;

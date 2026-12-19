@@ -310,6 +310,14 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
 .observacoes li { margin-bottom: 0.6rem; }
 .baixar { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
 .baixar a { font-weight: 600; }
+.cartao-link { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; align-items: center; max-width: 36rem; padding: 0.6rem; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); text-decoration: none; transition: border-color 0.2s; }
+.cartao-link:hover { border-color: var(--executado); }
+.cartao-link:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.cartao-link img { display: block; width: 100%; height: auto; border: 1px solid var(--linha); }
+.cartao-link__texto { display: grid; gap: 0.2rem; font-size: 0.9rem; color: var(--tinta-2); }
+.cartao-link__texto strong { color: var(--tinta); font-size: 1rem; }
+.cartao-link__texto small { font-size: 0.8rem; }
+@media (max-width: 420px) { .cartao-link { grid-template-columns: 6.5rem 1fr; gap: 0.75rem; } }
 
 .rodape { display: flex; gap: 1rem; align-items: flex-start; padding: 2rem var(--margem) 2.5rem; background: var(--fundo); color: var(--tinta-2); font-size: 0.9rem; border-top: 3px solid var(--petroleo); }
 .rodape img { flex: none; width: 28px; height: auto; }

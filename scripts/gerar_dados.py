@@ -232,14 +232,8 @@ assert abs(tot_rede_2027 - 90741) < 1, tot_rede_2027
 # ---------------------------------------------------------------- observações sobre os dados
 dup = [p for p in previstos if p["possivel_repeticao_de"]]
 observacoes = [
-    "Os números são os informados pela concessionária, sem correção pela Prefeitura.",
-    "Os valores em reais são estimativas da concessionária: quantidade multiplicada por um preço unitário fixo por serviço, igual em todas as bacias. Não são custo apurado.",
-    "O planejamento de 2027 pode mudar durante a execução, por interferências com outras redes, mobilidade urbana ou logística, segundo a concessionária.",
-    "A Travessa Vale Feliz (414,45 m de rede, 91 ligações) aparece tanto em condomínios quanto em comunidades, e o Condomínio Fazendinha (650 m de recalque, 1 elevatória) aparece em logradouros públicos e em condomínios. Os totais da concessionária podem contar esses itens duas vezes.",
-    "A linha \"Comunidades\" da bacia Icaraí soma 3.068,82 m de rede sem indicar logradouro nem bairro.",
-    f"A lista de logradouros previstos para 2027 traz {len(previstos)} nomes, dos quais {len(dup)} parecem repetir outro nome da mesma bacia com grafia diferente (por exemplo, \"Travessa\" e \"Tv.\"). A lista não informa quantidade por logradouro.",
-    "O mapa mostra a rede executada pelo bairro informado na planilha. Itens sem bairro oficial (\"Condominio\", \"Comunidade\", \"Atalaia\", \"Comunidade Maruí\") ficam fora do mapa, mas estão na lista e nos totais.",
-    "O traçado das redes (DWG) e a classificação dos logradouros de 2027 (público, particular ou comunidade) ainda serão enviados pela concessionária.",
+    "Números informados pela concessionária. Os valores em reais são estimativa dela (quantidade × preço unitário), não custo apurado.",
+    "O planejamento de 2027 pode mudar durante a execução.",
 ]
 
 # ---------------------------------------------------------------- bairros para o mapa

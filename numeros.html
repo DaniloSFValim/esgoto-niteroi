@@ -43,7 +43,19 @@
       <p><a href="/">← Voltar ao mapa</a></p>
       <h1>Todos os números</h1>
       <p class="secao__nota" id="fonte"></p>
-      <a class="baixar-pdf" href="/relatorio.pdf" download="universalizacao-saneamento-niteroi.pdf">Baixar relatório em PDF</a>
+      <form class="relatorio" data-relatorio action="/relatorio.pdf">
+        <label for="rel-periodo-n">Relatório em PDF</label>
+        <div class="relatorio__linha">
+          <select id="rel-periodo-n" name="periodo">
+            <option value="">Completo</option>
+            <option value="1m">Evolução no último mês</option>
+            <option value="3m">Evolução nos últimos 3 meses</option>
+            <option value="6m">Evolução nos últimos 6 meses</option>
+            <option value="12m">Evolução nos últimos 12 meses</option>
+          </select>
+          <a class="baixar-pdf" href="/relatorio.pdf" download="universalizacao-saneamento-niteroi.pdf">Baixar PDF</a>
+        </div>
+      </form>
     </div>
     <section class="secao" id="andamento" aria-labelledby="and-titulo">
       <div class="secao__cab">
@@ -145,6 +157,7 @@
     <div>
     <p>Prefeitura Municipal de Niterói. Secretaria de Conservação e Serviços Públicos (SECONSER).</p>
     <p>Dados: enviados oficialmente pela Águas de Niterói à Prefeitura. Limites de bairros: Prefeitura de Niterói.</p>
+    <p>Contrato de Concessão nº 09/97 (abastecimento de água e esgotamento sanitário): a concedente é a ION, Empresa de Infraestrutura e Obras de Niterói, que regula e fiscaliza a concessão.</p>
     <p class="rodape__autor">Desenvolvido por Danilo Valim.</p>
     </div>
   </footer>

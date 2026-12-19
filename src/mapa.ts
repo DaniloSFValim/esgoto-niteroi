@@ -95,6 +95,8 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
       'NavigationControl.ZoomIn': 'Aproximar',
       'NavigationControl.ZoomOut': 'Afastar',
       'NavigationControl.ResetBearing': 'Voltar ao norte',
+      'GeolocateControl.FindMyLocation': 'Perto de mim',
+      'GeolocateControl.LocationNotAvailable': 'Localização indisponível',
     },
     style: {
       version: 8,
@@ -158,7 +160,12 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     mapa.setPaintProperty('nomes', 'text-halo-color', n.papel);
   });
   mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+  // "Perto de mim": a localização fica só no aparelho; nada é enviado a servidor
+  const geo_ = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true, timeout: 15000 }, fitBoundsOptions: { maxZoom: 15.5 }, showAccuracyCircle: false });
+  mapa.addControl(geo_, 'top-right');
 
+  // a atribuição começa recolhida (o botão "i" abre), para não cobrir o mapa no celular
+  mapa.once('load', () => tela.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
   // arruamento oficial (SIGeo): entra por baixo da obra quando o arquivo existe; sem ele, o mapa segue igual
   mapa.once('load', async () => {
     const ruas = await fetch('/dados/ruas.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -252,6 +259,30 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   const obra: GeoJSON.FeatureCollection<GeoJSON.MultiLineString, { situacao: string; km: number }> | null =
     await fetch('/dados/obra.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const kmSit = (sit: string) => (obra?.features ?? []).filter((x) => x.properties.situacao === sit).reduce((a, x) => a + x.properties.km, 0) * 1000;
+  // botão visível com texto; o controle do MapLibre (ícone) faz o mesmo
+  const perto = document.createElement('button');
+  perto.type = 'button';
+  perto.className = 'perto';
+  perto.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Perto de mim';
+  tela.appendChild(perto);
+  const fimPerto = () => { perto.disabled = false; perto.lastChild!.textContent = 'Perto de mim'; };
+  perto.addEventListener('click', () => {
+    if (!('geolocation' in navigator)) { perto.lastChild!.textContent = 'Localização indisponível'; return; }
+    perto.disabled = true;
+    perto.lastChild!.textContent = 'Localizando…';
+    geo_.trigger();
+  });
+  geo_.on('error', () => {
+    fimPerto();
+    popup.setLngLat(mapa.getCenter()).setHTML('<div class="popup"><strong>Não foi possível saber onde você está</strong>Confira se o navegador tem permissão para usar a localização. Também dá para buscar pelo nome da rua, logo abaixo do mapa.</div>').addTo(mapa);
+  });
+  geo_.on('geolocate', (e: GeolocationPosition) => {
+    fimPerto();
+    const aqui: [number, number] = [e.coords.longitude, e.coords.latitude];
+    const dentro = aqui[0] > o && aqui[0] < l && aqui[1] > s && aqui[1] < n;
+    popup.setLngLat(aqui).setHTML(`<div class="popup">${dentro ? resumoPerto(aqui, obra) : '<strong>Você parece estar fora de Niterói</strong>O mapa mostra só a rede da cidade.'}</div>`).addTo(mapa);
+  });
+
   legenda.innerHTML = `<p style="margin:0 0 .4rem;font-weight:650">Traçado do projeto</p>
     <ul class="legenda__itens">
       <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--executado)" stroke-width="4" stroke-linecap="round"/></svg>Executado${obra ? `: ${esc(km(kmSit('executado')))}` : ''}</li>
@@ -284,4 +315,28 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     return p as unknown as PropsBairro;
   }
   return mapa;
+}
+
+/** Quanto da obra passa a até 500 m de um ponto, por situação. Conta o comprimento dos trechos cujo meio está no raio. */
+export function resumoPerto(aqui: [number, number], obra: GeoJSON.FeatureCollection<GeoJSON.MultiLineString, { situacao: string; km: number }> | null, raio = 500) {
+  const R = 6371000, rad = Math.PI / 180, kx = Math.cos(aqui[1] * rad);
+  const dist = (a: number[], b: number[]) => R * rad * Math.hypot((a[0] - b[0]) * kx, a[1] - b[1]);
+  const soma: Record<string, number> = { executado: 0, andamento: 0, previsto: 0 };
+  for (const f of obra?.features ?? []) {
+    for (const linha of f.geometry.coordinates) {
+      for (let i = 1; i < linha.length; i++) {
+        const meio = [(linha[i - 1][0] + linha[i][0]) / 2, (linha[i - 1][1] + linha[i][1]) / 2];
+        if (dist(meio, aqui) <= raio) soma[f.properties.situacao] = (soma[f.properties.situacao] ?? 0) + dist(linha[i - 1], linha[i]);
+      }
+    }
+  }
+  const m = (v: number) => (v >= 1000 ? km(v) : `${inteiro(Math.round(v / 10) * 10)} m`);
+  const partes = [
+    soma.executado >= 10 && `<li><span class="popup__marca popup__marca--feito"></span>${esc(m(soma.executado))} de rede executada</li>`,
+    soma.andamento >= 10 && `<li><span class="popup__marca popup__marca--andamento"></span>${esc(m(soma.andamento))} em andamento</li>`,
+    soma.previsto >= 10 && `<li><span class="popup__marca popup__marca--previsto"></span>${esc(m(soma.previsto))} prevista</li>`,
+  ].filter(Boolean);
+  return partes.length
+    ? `<strong>A até ${raio} m de você</strong><ul class="popup__lista">${partes.join('')}</ul><span class="popup__nota">Traçado do projeto no painel da concessionária.</span>`
+    : `<strong>Nenhuma obra da universalização a até ${raio} m</strong>Afaste o mapa para ver as obras mais próximas. As linhas cinza são a rede que já existia.`;
 }

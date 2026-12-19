@@ -60,6 +60,15 @@ test('mapa mostra o traçado do projeto com a situação dos trechos', async ({ 
   await expect(page.locator('#legenda-mapa')).toContainText('Previsto:');
 });
 
+test('início: perto de mim resume a obra em volta', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: -22.9028, longitude: -43.0960 });
+  await page.goto('/');
+  await expect(page.locator('#legenda-mapa')).toContainText('Executado:', { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Perto de mim' }).first().click();
+  await expect(page.locator('.maplibregl-popup-content')).toContainText('500 m', { timeout: 15_000 });
+});
+
 test('números: quadro de quantidades e 2027', async ({ page }) => {
   await page.goto('/numeros');
   const rede = page.locator('#quadro tbody tr').first();

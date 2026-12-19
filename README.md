@@ -38,11 +38,14 @@ recomenda hoje para sites estáticos novos), configurado em `wrangler.jsonc`.
 1. Cloudflare > Workers & Pages > Create > Import a repository, escolha
    `esgoto-niteroi` e autorize o GitHub.
 2. Build command: `npm run build`. Deploy command: `npx wrangler deploy` (padrão).
+   O `wrangler.jsonc` também roda `npm run build` antes de publicar, então o site
+   é gerado mesmo se o campo de build do painel ficar vazio.
 3. Em Settings > Variables, adicione a variável de build `SITE_URL` com o endereço
    final (ex.: `https://esgoto-niteroi.<sua-conta>.workers.dev` ou o domínio da
    Prefeitura). Ela entra na imagem de compartilhamento.
 4. A cada push na `main` o site é publicado sozinho; cada PR ganha um endereço de
-   prévia.
+   prévia. Se um build falhar, o log fica em Workers & Pages > esgoto-niteroi >
+   Deployments (o GitHub mostra só o resultado, não o log).
 
 **Endereço próprio:** em Settings > Domains & Routes, adicione um domínio. Um
 subdomínio de `niteroi.rj.gov.br` depende da TI que administra o DNS.

@@ -74,11 +74,11 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
         { id: 'bairro-destaque', type: 'line', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'line-color': c.destaque, 'line-width': 2.2 } },
         // traçado do projeto da universalização (painel da concessionária): previsto tracejado, executado cheio
         { id: 'obra-previsto', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'previsto'], layout: { 'line-cap': 'butt', 'line-join': 'round' },
-          paint: { 'line-color': c.executado, 'line-opacity': 0.75, 'line-dasharray': [2, 1.5], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 13, 1.6, 16, 3] } },
+          paint: { 'line-color': c.executado, 'line-opacity': 0.75, 'line-dasharray': [2, 1.5], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 13, 1.8, 16, 3.2] } },
         { id: 'obra-andamento', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'andamento'], layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': c.destaque, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.4, 13, 2.6, 16, 4.5] } },
+          paint: { 'line-color': c.destaque, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 13, 3, 16, 5] } },
         { id: 'obra-executado', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'executado'], layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': c.executado, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 13, 3.4, 16, 6] } },
+          paint: { 'line-color': c.executado, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.6, 13, 4, 16, 7] } },
         {
           id: 'etes', type: 'circle', source: 'etes',
           paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4.5, 14, 8], 'circle-color': c.ete,
@@ -117,6 +117,11 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   });
   mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
+  // as listas ficam abaixo, longe do mapa: ao escolher um item, a página volta ao mapa
+  const levarAoMapa = () => {
+    const r = tela.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) tela.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
   const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '260px' });
   const conteudo = (p: PropsBairro) =>
     `<div class="popup"><strong>${esc(p.nome)}</strong>${esc(metros(p.rede_m))} de rede<br>${esc(inteiro(p.ligacoes))} ligações · ${esc(p.logradouros)} ${p.logradouros === 1 ? 'logradouro' : 'logradouros'}<br><button type="button" data-bairro="${esc(p.nome)}">Ver as ruas deste bairro</button></div>`;
@@ -125,7 +130,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   const selecionar = (p: PropsBairro, voar: boolean) => {
     mapa.setFilter('bairro-destaque', ['==', ['get', 'nome'], p.nome]);
     popup.setLngLat(p.centro).setHTML(conteudo(p)).addTo(mapa);
-    if (voar) mapa.easeTo({ center: p.centro, zoom: Math.max(mapa.getZoom(), 12.5) });
+    if (voar) { levarAoMapa(); mapa.easeTo({ center: p.centro, zoom: Math.max(mapa.getZoom(), 12.5) }); }
     botoes.forEach((b, nome) => b.setAttribute('aria-pressed', String(nome === p.nome)));
   };
   // o botão do popup é recriado a cada setHTML: escuta delegada no contêiner do mapa
@@ -154,7 +159,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     mapa.setFilter('bairro-destaque', ['==', ['get', 'nome'], '']);
     botoes.forEach((b) => b.setAttribute('aria-pressed', 'false'));
     popup.setLngLat(lnglat).setHTML(conteudoEte(p)).addTo(mapa);
-    if (voar) mapa.easeTo({ center: lnglat, zoom: Math.max(mapa.getZoom(), 12.5) });
+    if (voar) { levarAoMapa(); mapa.easeTo({ center: lnglat, zoom: Math.max(mapa.getZoom(), 12.5) }); }
   };
   mapa.on('click', 'etes', (e) => {
     const f = e.features![0];

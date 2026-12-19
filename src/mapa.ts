@@ -10,7 +10,7 @@ function cores(base: Element = document.documentElement) {
   const v = (n: string) => css.getPropertyValue(n).trim();
   return {
     agua: v('--agua'), bairro: v('--bairro'), bairroSem: v('--bairro-sem'), linha: v('--bairro-linha'),
-    destaque: v('--destaque'), executado: v('--executado'), previsto: v('--previsto'), papel: v('--papel'), tinta2: v('--tinta-2'),
+    destaque: v('--destaque'), executado: v('--executado'), previsto: v('--previsto'), papel: v('--papel'), tinta: v('--tinta'), tinta2: v('--tinta-2'),
     rede: v('--rede-existente'), ete: v('--petroleo-ete'),
   };
 }
@@ -44,7 +44,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     bounds: [[o, s], [l, n]],
     fitBoundsOptions: { padding: 24 },
     maxBounds: [[o - 0.15, s - 0.1], [l + 0.15, n + 0.1]],
-    attributionControl: { compact: true, customAttribution: 'Limites de bairros: Prefeitura de Niterói. Rede existente e ETEs: Águas de Niterói' },
+    attributionControl: { compact: true, customAttribution: 'Limites de bairros: Prefeitura de Niterói. Rede existente, ETEs e traçado da obra: Águas de Niterói. Ruas: © colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' },
     cooperativeGestures: true,
     locale: {
       'CooperativeGesturesHandler.WindowsHelpText': 'Use Ctrl + rolagem para aproximar o mapa',
@@ -116,6 +116,29 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     mapa.setPaintProperty('nomes', 'text-halo-color', n.papel);
   });
   mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+  // arruamento (OpenStreetMap): entra por baixo da obra quando o arquivo existe; sem ele, o mapa segue igual
+  mapa.once('load', async () => {
+    const ruas = await fetch('/dados/ruas.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!ruas) return;
+    const k = cores(tela);
+    mapa.addSource('ruas', { type: 'geojson', data: ruas });
+    const largura = (a: number, b: number, d: number) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 14, b, 17, d] as unknown as number;
+    mapa.addLayer({ id: 'ruas-local', type: 'line', source: 'ruas', filter: ['==', ['get', 'c'], 'local'], minzoom: 11.5,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': k.tinta, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11.5, 0.08, 14, 0.22], 'line-width': largura(0.3, 1.2, 6) } }, 'bairros-linha');
+    mapa.addLayer({ id: 'ruas-coletora', type: 'line', source: 'ruas', filter: ['==', ['get', 'c'], 'coletora'],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': k.tinta, 'line-opacity': 0.3, 'line-width': largura(0.6, 2, 9) } }, 'bairros-linha');
+    mapa.addLayer({ id: 'ruas-principal', type: 'line', source: 'ruas', filter: ['==', ['get', 'c'], 'principal'],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': k.tinta, 'line-opacity': 0.42, 'line-width': largura(1, 3, 12) } }, 'bairros-linha');
+    mapa.addLayer({ id: 'ruas-nomes', type: 'symbol', source: 'ruas', minzoom: 14.5, filter: ['has', 'n'],
+      layout: { 'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 10, 17, 13], 'text-max-angle': 30, 'symbol-spacing': 300 },
+      paint: { 'text-color': k.tinta2, 'text-halo-color': k.papel, 'text-halo-width': 1.4 } }, 'etes');
+    // os nomes dos bairros saem quando os das ruas entram
+    mapa.setLayerZoomRange('nomes', 0, 15);
+  });
 
   // as listas ficam abaixo, longe do mapa: ao escolher um item, a página volta ao mapa
   const levarAoMapa = () => {

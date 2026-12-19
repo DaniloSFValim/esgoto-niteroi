@@ -1,11 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-test('mostra os números do ofício', async ({ page }) => {
+test('mostra os números da concessionária', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rede de esgoto em Niterói');
   await expect(page.locator('#tubo')).toHaveAttribute('aria-label', /41,4 km.*90,7 km/);
-  await expect(page.locator('#carimbo')).toContainText('Ofício DIR nº 568/2026');
+  await expect(page.locator('#carimbo')).toContainText('SECONSER');
+  await expect(page.locator('body')).not.toContainText(/of[íi]cio|anexo/i);
+  await expect(page.locator('.rodape')).toContainText('Desenvolvido por Danilo Valim');
   const rede = page.locator('#quadro tbody tr').first();
   await expect(rede).toContainText('41.402');
   await expect(rede).toContainText('90.741');

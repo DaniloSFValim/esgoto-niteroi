@@ -1,0 +1,156 @@
+﻿bacia;servico;mes;quantidade;valor_estimado_rs
+Barreto;rede;2027-01;2000,0;2112258,67
+Barreto;rede;2027-02;2000,0;2112258,67
+Barreto;rede;2027-03;2000,0;2112258,67
+Barreto;rede;2027-04;2626,0;2773395,64
+Barreto;rede;2027-05;3146,0;3322582,89
+Barreto;rede;2027-06;3500,0;3696452,68
+Barreto;rede;2027-07;3500,0;3696452,68
+Barreto;rede;2027-08;2332,0;2462893,61
+Barreto;rede;2027-09;1166,0;1231446,81
+Barreto;elevatorias;2027-01;1,0;297821,97
+Barreto;elevatorias;2027-03;1,0;297821,97
+Barreto;elevatorias;2027-04;1,0;297821,97
+Barreto;elevatorias;2027-05;2,0;595643,94
+Barreto;elevatorias;2027-06;1,0;297821,97
+Barreto;elevatorias;2027-08;1,0;297821,97
+Barreto;elevatorias;2027-09;2,0;595643,94
+Barreto;recalque;2027-01;614,0;345480,16
+Barreto;recalque;2027-03;532,0;299341,12
+Barreto;recalque;2027-04;595,0;334789,41
+Barreto;recalque;2027-05;418,0;235196,59
+Barreto;recalque;2027-06;350,0;196934,95
+Barreto;recalque;2027-08;293,0;164862,68
+Barreto;recalque;2027-09;350,0;196934,95
+Barreto;ligacoes;2027-01;225,0;405586,52
+Barreto;ligacoes;2027-02;220,0;396573,48
+Barreto;ligacoes;2027-03;220,0;396573,48
+Barreto;ligacoes;2027-04;230,0;414599,55
+Barreto;ligacoes;2027-05;240,0;432625,62
+Barreto;ligacoes;2027-06;239,0;430823,01
+Barreto;ligacoes;2027-07;195,0;351508,31
+Barreto;ligacoes;2027-08;140,0;252364,94
+Barreto;ligacoes;2027-09;85,0;153221,57
+Icaraí;rede;2027-01;712,0;751964,09
+Icaraí;rede;2027-02;712,0;751964,09
+Icaraí;rede;2027-03;950,0;1003322,87
+Icaraí;rede;2027-04;1651,0;1743669,54
+Icaraí;rede;2027-05;1651,0;1743669,54
+Icaraí;rede;2027-06;1756,0;1854563,12
+Icaraí;rede;2027-07;1651,0;1743669,54
+Icaraí;rede;2027-08;2067,0;2183019,34
+Icaraí;rede;2027-09;2172,0;2293912,92
+Icaraí;rede;2027-10;2172,0;2293912,92
+Icaraí;rede;2027-11;2172,0;2293912,92
+Icaraí;rede;2027-12;2141,0;2261172,91
+Icaraí;elevatorias;2027-02;1,0;297821,97
+Icaraí;elevatorias;2027-03;1,0;297821,97
+Icaraí;elevatorias;2027-05;1,0;297821,97
+Icaraí;elevatorias;2027-07;1,0;297821,97
+Icaraí;elevatorias;2027-09;1,0;297821,97
+Icaraí;recalque;2027-02;288,0;162049,33
+Icaraí;recalque;2027-03;119,0;66957,88
+Icaraí;recalque;2027-05;500,0;281335,64
+Icaraí;recalque;2027-07;383,0;215503,1
+Icaraí;recalque;2027-09;568,0;319597,28
+Icaraí;ligacoes;2027-01;100,0;180260,67
+Icaraí;ligacoes;2027-02;100,0;180260,67
+Icaraí;ligacoes;2027-03;109,0;196484,13
+Icaraí;ligacoes;2027-04;134,0;241549,3
+Icaraí;ligacoes;2027-05;129,0;232536,27
+Icaraí;ligacoes;2027-06;130,0;234338,88
+Icaraí;ligacoes;2027-07;154,0;277601,44
+Icaraí;ligacoes;2027-08;150,0;270391,01
+Icaraí;ligacoes;2027-09;150,0;270391,01
+Icaraí;ligacoes;2027-10;150,0;270391,01
+Icaraí;ligacoes;2027-11;150,0;270391,01
+Icaraí;ligacoes;2027-12;150,0;270391,01
+Sapê;rede;2027-01;1500,0;1584194,01
+Sapê;rede;2027-02;2004,0;2116483,19
+Sapê;rede;2027-03;2004,0;2116483,19
+Sapê;rede;2027-04;1961,0;2071069,63
+Sapê;rede;2027-05;1900,0;2006645,74
+Sapê;rede;2027-06;1900,0;2006645,74
+Sapê;rede;2027-07;2311,0;2440714,9
+Sapê;rede;2027-08;1693,0;1788026,97
+Sapê;rede;2027-09;1500,0;1584194,01
+Sapê;rede;2027-10;1500,0;1584194,01
+Sapê;rede;2027-11;1500,0;1584194,01
+Sapê;rede;2027-12;1500,0;1584194,01
+Sapê;elevatorias;2027-01;1,0;297821,97
+Sapê;elevatorias;2027-02;1,0;297821,97
+Sapê;elevatorias;2027-04;2,0;595643,94
+Sapê;elevatorias;2027-06;1,0;297821,97
+Sapê;elevatorias;2027-08;1,0;297821,97
+Sapê;recalque;2027-01;304,0;171052,07
+Sapê;recalque;2027-02;255,0;143481,18
+Sapê;recalque;2027-04;323,0;181742,82
+Sapê;recalque;2027-06;568,0;319597,28
+Sapê;recalque;2027-08;346,0;194684,26
+Sapê;ligacoes;2027-01;150,0;270391,01
+Sapê;ligacoes;2027-02;125,0;225325,84
+Sapê;ligacoes;2027-03;180,0;324469,21
+Sapê;ligacoes;2027-04;125,0;225325,84
+Sapê;ligacoes;2027-05;120,0;216312,81
+Sapê;ligacoes;2027-06;120,0;216312,81
+Sapê;ligacoes;2027-07;120,0;216312,81
+Sapê;ligacoes;2027-08;120,0;216312,81
+Sapê;ligacoes;2027-09;110,0;198286,74
+Sapê;ligacoes;2027-10;110,0;198286,74
+Sapê;ligacoes;2027-11;110,0;198286,74
+Sapê;ligacoes;2027-12;110,0;198286,74
+Maria Paula;rede;2027-01;450,0;475258,2
+Maria Paula;rede;2027-02;450,0;475258,2
+Maria Paula;rede;2027-03;628,0;663249,22
+Maria Paula;rede;2027-04;800,0;844903,47
+Maria Paula;rede;2027-05;800,0;844903,47
+Maria Paula;rede;2027-06;800,0;844903,47
+Maria Paula;rede;2027-07;800,0;844903,47
+Maria Paula;rede;2027-08;800,0;844903,47
+Maria Paula;rede;2027-09;800,0;844903,47
+Maria Paula;rede;2027-10;800,0;844903,47
+Maria Paula;rede;2027-11;438,0;462584,65
+Maria Paula;elevatorias;2027-02;1,0;297821,97
+Maria Paula;elevatorias;2027-07;1,0;297821,97
+Maria Paula;recalque;2027-02;267,0;150233,23
+Maria Paula;recalque;2027-03;267,0;150233,23
+Maria Paula;recalque;2027-07;535,0;301029,13
+Maria Paula;ligacoes;2027-01;35,0;63091,24
+Maria Paula;ligacoes;2027-02;35,0;63091,24
+Maria Paula;ligacoes;2027-03;35,0;63091,24
+Maria Paula;ligacoes;2027-04;55,0;99143,37
+Maria Paula;ligacoes;2027-05;55,0;99143,37
+Maria Paula;ligacoes;2027-06;55,0;99143,37
+Maria Paula;ligacoes;2027-07;75,0;135195,51
+Maria Paula;ligacoes;2027-08;75,0;135195,51
+Maria Paula;ligacoes;2027-09;75,0;135195,51
+Maria Paula;ligacoes;2027-10;75,0;135195,51
+Maria Paula;ligacoes;2027-11;34,0;61288,63
+Toque Toque;rede;2027-08;1676,0;1770072,77
+Toque Toque;rede;2027-09;1676,0;1770072,77
+Toque Toque;rede;2027-10;1676,0;1770072,77
+Toque Toque;rede;2027-11;1676,0;1770072,77
+Toque Toque;rede;2027-12;1674,0;1767960,51
+Toque Toque;elevatorias;2027-08;1,0;297821,97
+Toque Toque;elevatorias;2027-11;1,0;297821,97
+Toque Toque;recalque;2027-08;279,0;156985,29
+Toque Toque;recalque;2027-11;279,0;156985,29
+Toque Toque;ligacoes;2027-08;59,0;106353,8
+Toque Toque;ligacoes;2027-09;70,0;126182,47
+Toque Toque;ligacoes;2027-10;120,0;216312,81
+Toque Toque;ligacoes;2027-11;120,0;216312,81
+Toque Toque;ligacoes;2027-12;120,0;216312,81
+Itaipu;rede;2027-09;1407,0;1485973,98
+Itaipu;rede;2027-10;3032,0;3202184,15
+Itaipu;rede;2027-11;3394,0;3584502,97
+Itaipu;rede;2027-12;3614,0;3816851,42
+Itaipu;elevatorias;2027-10;1,0;297821,97
+Itaipu;elevatorias;2027-11;1,0;297821,97
+Itaipu;elevatorias;2027-12;2,0;595643,94
+Itaipu;recalque;2027-10;918,0;516532,23
+Itaipu;recalque;2027-11;639,0;359546,95
+Itaipu;recalque;2027-12;1091,0;613874,36
+Itaipu;ligacoes;2027-09;54,0;97340,76
+Itaipu;ligacoes;2027-10;89,0;160432,0
+Itaipu;ligacoes;2027-11;130,0;234338,88
+Itaipu;ligacoes;2027-12;158,0;284811,86

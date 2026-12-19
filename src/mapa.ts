@@ -1,0 +1,168 @@
+import maplibregl, { type Map as Mapa } from 'maplibre-gl';
+import { esc, inteiro, km, metros } from './formato';
+
+type PropsBairro = { nome: string; regiao: string; rede_m: number; ligacoes: number; logradouros: number; centro: [number, number] };
+type FC = GeoJSON.FeatureCollection<GeoJSON.Geometry, PropsBairro>;
+
+const RAIO_MAX = 30; // px do maior círculo
+
+/** Círculo proporcional à ÁREA: raio ∝ √valor (metros de rede são quantidade, não taxa, então não é coroplético). */
+const raio = (v: number, max: number, f = 1) => Math.sqrt(v / max) * RAIO_MAX * f;
+/** Mesmo fator do estilo (circle-radius): 0,55 no zoom 10, 1 no 11,5, 2 no 14. */
+const fator = (z: number) => (z <= 10 ? 0.55 : z <= 11.5 ? 0.55 + ((z - 10) / 1.5) * 0.45 : z <= 14 ? 1 + ((z - 11.5) / 2.5) : 2);
+
+export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, ranking: HTMLElement) {
+  const geo: FC = await fetch('/dados/bairros.geojson').then((r) => r.json());
+  const comRede = geo.features.filter((f) => f.properties.rede_m > 0).sort((a, b) => b.properties.rede_m - a.properties.rede_m);
+  const max = comRede[0].properties.rede_m;
+
+  const pontos: GeoJSON.FeatureCollection<GeoJSON.Point, PropsBairro> = {
+    type: 'FeatureCollection',
+    features: comRede.map((f) => ({ type: 'Feature', properties: f.properties, geometry: { type: 'Point', coordinates: f.properties.centro } })),
+  };
+
+  // um rótulo por bairro, no centro da maior parte (o polígono repetiria o nome em ilhas e enclaves)
+  const rotulos: GeoJSON.FeatureCollection<GeoJSON.Point, PropsBairro> = {
+    type: 'FeatureCollection',
+    features: geo.features.map((f) => ({ type: 'Feature', properties: f.properties, geometry: { type: 'Point', coordinates: f.properties.centro } })),
+  };
+
+  // limites do município
+  let [o, s, l, n] = [180, 90, -180, -90];
+  const varre = (c: unknown): void => {
+    if (typeof (c as number[])[0] === 'number') {
+      const [x, y] = c as number[];
+      o = Math.min(o, x); l = Math.max(l, x); s = Math.min(s, y); n = Math.max(n, y);
+    } else (c as unknown[]).forEach(varre);
+  };
+  geo.features.forEach((f) => varre((f.geometry as GeoJSON.Polygon).coordinates));
+
+  const mapa: Mapa = new maplibregl.Map({
+    container: tela,
+    bounds: [[o, s], [l, n]],
+    fitBoundsOptions: { padding: 24 },
+    maxBounds: [[o - 0.15, s - 0.1], [l + 0.15, n + 0.1]],
+    attributionControl: { compact: true, customAttribution: 'Limites de bairros: Prefeitura de Niterói' },
+    cooperativeGestures: true,
+    locale: {
+      'CooperativeGesturesHandler.WindowsHelpText': 'Use Ctrl + rolagem para aproximar o mapa',
+      'CooperativeGesturesHandler.MacHelpText': 'Use ⌘ + rolagem para aproximar o mapa',
+      'CooperativeGesturesHandler.MobileHelpText': 'Use dois dedos para mover o mapa',
+      'NavigationControl.ZoomIn': 'Aproximar',
+      'NavigationControl.ZoomOut': 'Afastar',
+      'NavigationControl.ResetBearing': 'Voltar ao norte',
+    },
+    style: {
+      version: 8,
+      glyphs: '/mapa/fontes/{fontstack}/{range}.pbf',
+      sources: {
+        bairros: { type: 'geojson', data: geo },
+        pontos: { type: 'geojson', data: pontos },
+        rotulos: { type: 'geojson', data: rotulos },
+      },
+      layers: [
+        { id: 'agua', type: 'background', paint: { 'background-color': '#dfe9ec' } },
+        { id: 'bairros', type: 'fill', source: 'bairros', paint: { 'fill-color': ['case', ['>', ['get', 'rede_m'], 0], '#fbfcfc', '#e2e8e7'] } },
+        { id: 'bairros-linha', type: 'line', source: 'bairros', paint: { 'line-color': '#b7c6c4', 'line-width': 0.8 } },
+        { id: 'bairro-destaque', type: 'line', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'line-color': '#0d3b3a', 'line-width': 2.2 } },
+        {
+          id: 'circulos', type: 'circle', source: 'pontos',
+          paint: {
+            // o raio cresce com o zoom; a proporção entre bairros não muda
+            'circle-radius': ['interpolate', ['linear'], ['zoom'],
+              10, ['*', ['sqrt', ['/', ['get', 'rede_m'], max]], RAIO_MAX * 0.55],
+              11.5, ['*', ['sqrt', ['/', ['get', 'rede_m'], max]], RAIO_MAX],
+              14, ['*', ['sqrt', ['/', ['get', 'rede_m'], max]], RAIO_MAX * 2]],
+            'circle-color': '#008f84', 'circle-opacity': 0.82,
+            'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
+          },
+        },
+        {
+          id: 'nomes', type: 'symbol', source: 'rotulos',
+          layout: {
+            'text-field': ['get', 'nome'], 'text-font': ['Noto Sans Regular'], 'text-size': 11,
+            'text-max-width': 7, 'text-variable-anchor': ['center', 'top', 'bottom'], 'text-radial-offset': 0.6,
+          },
+          paint: {
+            'text-color': ['case', ['>', ['get', 'rede_m'], 1500], '#ffffff', '#4b5f5e'],
+            'text-halo-color': ['case', ['>', ['get', 'rede_m'], 1500], '#006d64', '#ffffff'],
+            'text-halo-width': 1.2,
+          },
+        },
+      ],
+    },
+  });
+  mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+  const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '260px' });
+  const conteudo = (p: PropsBairro) =>
+    `<div class="popup"><strong>${esc(p.nome)}</strong>${esc(metros(p.rede_m))} de rede<br>${esc(inteiro(p.ligacoes))} ligações · ${esc(p.logradouros)} ${p.logradouros === 1 ? 'logradouro' : 'logradouros'}</div>`;
+
+  const botoes = new Map<string, HTMLButtonElement>();
+  const selecionar = (p: PropsBairro, voar: boolean) => {
+    mapa.setFilter('bairro-destaque', ['==', ['get', 'nome'], p.nome]);
+    popup.setLngLat(p.centro).setHTML(conteudo(p)).addTo(mapa);
+    if (voar) mapa.easeTo({ center: p.centro, zoom: Math.max(mapa.getZoom(), 12.5) });
+    botoes.forEach((b, nome) => b.setAttribute('aria-pressed', String(nome === p.nome)));
+  };
+  popup.on('close', () => {
+    mapa.setFilter('bairro-destaque', ['==', ['get', 'nome'], '']);
+    botoes.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+  });
+
+  mapa.on('click', 'circulos', (e) => selecionar(parse(e.features![0].properties), false));
+  mapa.on('click', 'bairros', (e) => {
+    if (mapa.queryRenderedFeatures(e.point, { layers: ['circulos'] }).length) return;
+    const p = parse(e.features![0].properties);
+    if (p.rede_m > 0) selecionar(p, false);
+  });
+  mapa.on('mouseenter', 'circulos', () => { mapa.getCanvas().style.cursor = 'pointer'; });
+  mapa.on('mouseleave', 'circulos', () => { mapa.getCanvas().style.cursor = ''; });
+
+  // legenda: três círculos de referência aninhados, redesenhada no zoom para valer sempre
+  const refs = [500, 2000, 5000].filter((v) => v <= max * 1.05);
+  const desenharLegenda = () => {
+    const f = fator(mapa.getZoom());
+    const rMax = raio(refs.at(-1)!, max, f);
+    const lh = Math.max(rMax * 2, 40) + 18;
+    legenda.innerHTML = `<p style="margin:0 0 .4rem;font-weight:650">Rede instalada no bairro</p>
+      <svg width="${rMax * 2 + 90}" height="${lh}" role="img" aria-label="Legenda: círculos de ${refs.map((v) => metros(v)).join(', ')}">
+      ${(() => {
+        let yAnt = -Infinity;
+        return refs.slice().reverse().map((v) => {
+          const r = raio(v, max, f), cy = lh - 2 - r, topo = cy - r;
+          const ly = Math.max(topo, yAnt + 15);
+          yAnt = ly;
+          return `<circle cx="${rMax + 2}" cy="${cy}" r="${r}" fill="none" stroke="#4b5f5e"/>
+            <polyline points="${rMax + 2},${topo} ${rMax * 2 + 8},${topo} ${rMax * 2 + 14},${ly}" fill="none" stroke="#4b5f5e" stroke-dasharray="2 2"/>
+            <text x="${rMax * 2 + 18}" y="${ly + 4}" font-size="12" fill="#4b5f5e">${metros(v)}</text>`;
+        }).join('');
+      })()}</svg>
+      <p class="secao__nota">A área do círculo é proporcional aos metros de rede. Bairros em cinza mais escuro não tiveram rede informada.</p>`;
+  };
+  desenharLegenda();
+  mapa.on('zoomend', desenharLegenda);
+
+  // ranking clicável: o mesmo dado do mapa, acessível por teclado e leitor de tela
+  ranking.replaceChildren();
+  for (const f of comRede) {
+    const p = f.properties;
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = `<span>${esc(p.nome)}</span><span>${esc(km(p.rede_m, 2))}</span><span class="barra" style="width:${(p.rede_m / max) * 100}%"></span>`;
+    b.addEventListener('click', () => selecionar(p, true));
+    botoes.set(p.nome, b);
+    li.appendChild(b);
+    ranking.appendChild(li);
+  }
+
+  // dados do GeoJSON chegam com 'centro' serializado quando vêm do evento do mapa
+  function parse(props: Record<string, unknown> | null): PropsBairro {
+    const p = { ...(props ?? {}) } as Record<string, unknown>;
+    if (typeof p.centro === 'string') p.centro = JSON.parse(p.centro);
+    return p as unknown as PropsBairro;
+  }
+  return mapa;
+}

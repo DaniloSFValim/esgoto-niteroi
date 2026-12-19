@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Esgoto em Niterói: universalização da Águas de Niterói</title>
+  <meta name="description" content="Acompanhe onde a Águas de Niterói instalou rede de esgoto no primeiro ano da universalização e o que está previsto para 2027, por bacia, bairro e logradouro." />
+  <meta property="og:title" content="Esgoto em Niterói: o que foi feito e o que vem em 2027" />
+  <meta property="og:description" content="Rede coletora, ligações e elevatórias da universalização do esgotamento sanitário, com dados abertos." />
+  <meta name="theme-color" content="#0d3b3a" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <div class="topo__marca">
+      <span class="topo__orgao">Prefeitura de Niterói</span>
+      <span class="topo__setor">Secretaria de Conservação e Serviços Públicos</span>
+    </div>
+    <nav class="topo__nav" aria-label="Seções">
+      <a href="#ano1">Primeiro ano</a>
+      <a href="#mapa">Mapa</a>
+      <a href="#ano2">2027</a>
+      <a href="#ruas">Ruas</a>
+      <a href="#dados">Dados abertos</a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <section class="abertura" aria-labelledby="titulo">
+      <h1 id="titulo">Esgoto coletado em mais ruas de Niterói</h1>
+      <p class="abertura__lede">
+        A Águas de Niterói, concessionária do saneamento, está levando rede de esgoto a ruas,
+        condomínios e comunidades que ainda não tinham coleta. Aqui você acompanha o que já foi
+        instalado e o que está previsto para 2027.
+      </p>
+      <figure class="tubo" id="tubo" aria-describedby="tubo-legenda"></figure>
+    </section>
+
+    <section class="secao" id="ano1" aria-labelledby="ano1-titulo">
+      <div class="secao__cab">
+        <h2 id="ano1-titulo">Primeiro ano</h2>
+        <p id="ano1-periodo" class="secao__nota"></p>
+      </div>
+      <dl class="numeros" id="numeros-ano1"></dl>
+      <h3>Regiões que começaram primeiro</h3>
+      <p class="secao__texto">As seis regiões priorizadas no início do programa, em novembro de 2025, e a situação informada pela concessionária.</p>
+      <div class="rolagem"><table class="tabela" id="tabela-regioes"></table></div>
+      <h3>Valor estimado por bacia</h3>
+      <p class="secao__texto" id="fin-ano1-texto"></p>
+      <div id="fin-ano1"></div>
+    </section>
+
+    <section class="secao secao--mapa" id="mapa" aria-labelledby="mapa-titulo">
+      <div class="secao__cab">
+        <h2 id="mapa-titulo">Onde a rede chegou</h2>
+        <p class="secao__nota">Metros de rede coletora instalados no primeiro ano, pelo bairro informado pela concessionária.</p>
+      </div>
+      <div class="mapa">
+        <div class="mapa__tela" id="mapa-tela" role="region" aria-label="Mapa dos bairros com rede instalada"></div>
+        <aside class="mapa__lado">
+          <div class="legenda" id="legenda-mapa"></div>
+          <ol class="ranking" id="ranking-bairros" aria-label="Bairros por metros de rede instalada"></ol>
+          <p class="secao__nota" id="fora-mapa"></p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="secao" id="ano2" aria-labelledby="ano2-titulo">
+      <div class="secao__cab">
+        <h2 id="ano2-titulo">O que está previsto para 2027</h2>
+        <p class="secao__nota">Cronograma físico e financeiro enviado pela concessionária. O planejamento pode mudar durante a execução.</p>
+      </div>
+      <dl class="numeros" id="numeros-ano2"></dl>
+      <div class="escolha" role="radiogroup" aria-label="Serviço mostrado nos gráficos" id="escolha-servico"></div>
+      <figure class="grafico" id="grafico-mensal"></figure>
+      <h3>Por bacia</h3>
+      <p class="secao__texto">Mesma escala em todas as bacias, para comparar quando e quanto cada uma recebe.</p>
+      <div class="multiplos" id="multiplos"></div>
+      <div class="rolagem"><table class="tabela" id="tabela-bacias-2027"></table></div>
+    </section>
+
+    <section class="secao" id="acompanhamento" aria-labelledby="acomp-titulo">
+      <div class="secao__cab">
+        <h2 id="acomp-titulo">Previsto e realizado em 2027</h2>
+        <p class="secao__nota">Rede coletora acumulada no ano.</p>
+      </div>
+      <figure class="grafico" id="grafico-acomp"></figure>
+      <p class="aviso" id="acomp-aviso"></p>
+    </section>
+
+    <section class="secao" id="ruas" aria-labelledby="ruas-titulo">
+      <div class="secao__cab">
+        <h2 id="ruas-titulo">Procure sua rua</h2>
+        <p class="secao__nota">Ruas, condomínios e comunidades atendidos no primeiro ano e previstos para 2027.</p>
+      </div>
+      <div class="filtros">
+        <div class="escolha" role="radiogroup" aria-label="Qual lista" id="escolha-lista"></div>
+        <label class="campo">
+          <span>Nome da rua, bairro ou comunidade</span>
+          <input type="search" id="busca" autocomplete="off" placeholder="Ex.: Rua Mato Grosso" />
+        </label>
+        <label class="campo">
+          <span>Bacia</span>
+          <select id="filtro-bacia"><option value="">Todas</option></select>
+        </label>
+      </div>
+      <p class="secao__nota" id="ruas-contagem" aria-live="polite"></p>
+      <div class="rolagem rolagem--alta" tabindex="0" role="region" aria-label="Lista de ruas"><table class="tabela tabela--ruas" id="tabela-ruas"></table></div>
+    </section>
+
+    <section class="secao" id="dados" aria-labelledby="dados-titulo">
+      <div class="secao__cab">
+        <h2 id="dados-titulo">Sobre os dados</h2>
+        <p class="secao__nota" id="fonte"></p>
+      </div>
+      <ul class="observacoes" id="observacoes"></ul>
+      <h3>Baixe os dados</h3>
+      <ul class="baixar">
+        <li><a href="/dados/ano1-execucao-por-logradouro.csv" download>Execução do primeiro ano, por logradouro (CSV)</a></li>
+        <li><a href="/dados/2027-cronograma-por-bacia.csv" download>Cronograma de 2027, por bacia e mês (CSV)</a></li>
+        <li><a href="/dados/2027-logradouros-previstos.csv" download>Logradouros previstos para 2027 (CSV)</a></li>
+        <li><a href="/dados/universalizacao.json" download>Todos os dados (JSON)</a></li>
+        <li><a href="/dados/bairros.geojson" download>Bairros com rede instalada (GeoJSON)</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Prefeitura Municipal de Niterói, Secretaria de Conservação e Serviços Públicos (SECONSER).</p>
+    <p>Dados: Águas de Niterói, <span id="rodape-oficio"></span>. Limites de bairros: Prefeitura de Niterói. Dados abertos sob licença CC BY 4.0.</p>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

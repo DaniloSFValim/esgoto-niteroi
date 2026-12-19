@@ -1,0 +1,24 @@
+{
+  "name": "universalizacao-esgoto-niteroi",
+  "version": "1.0.0",
+  "description": "Divulgação e acompanhamento da universalização do esgoto em Niterói",
+  "scripts": {
+    "dados": "python3 -I scripts/gerar_dados.py",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "author": "",
+  "license": "CC-BY-4.0 (dados) / AGPL-3.0-only (código)",
+  "dependencies": {
+    "@fontsource-variable/public-sans": "^5.3.1",
+    "maplibre-gl": "^5.24.2"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  },
+  "private": true,
+  "type": "module"
+}

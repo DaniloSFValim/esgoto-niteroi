@@ -11,7 +11,8 @@ function cores(base: Element = document.documentElement) {
   return {
     agua: v('--agua'), bairro: v('--bairro'), bairroSem: v('--bairro-sem'), linha: v('--bairro-linha'),
     destaque: v('--destaque'), executado: v('--executado'), previsto: v('--previsto'), papel: v('--papel'), tinta: v('--tinta'), tinta2: v('--tinta-2'),
-    rede: v('--rede-existente'), ete: v('--petroleo-ete'),
+    rede: v('--rede-existente'), ete: v('--petroleo-ete'), comunidade: v('--comunidade') || '#ff9ecb', contorno: v('--contorno') || '#0a2347',
+    rua: v('--rua') || '#2c5a96', ruaPrincipal: v('--rua-principal') || '#3a6aa8',
   };
 }
 
@@ -126,22 +127,28 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
         { id: 'agua', type: 'background', paint: { 'background-color': c.agua } },
         { id: 'bairros', type: 'fill', source: 'bairros', paint: { 'fill-color': ['case', ['>', ['get', 'rede_m'], 0], c.bairro, c.bairroSem] } },
         { id: 'bairros-linha', type: 'line', source: 'bairros', paint: { 'line-color': c.linha, 'line-width': 0.8 } },
-        // comunidades (SIGeo, Urbanismo): mancha clara, desligada no início; liga pela legenda
-        { id: 'comunidades', type: 'fill', source: 'comunidades', layout: { visibility: 'none' }, paint: { 'fill-color': c.tinta, 'fill-opacity': 0.26 } },
-        { id: 'comunidades-linha', type: 'line', source: 'comunidades', layout: { visibility: 'none' }, paint: { 'line-color': c.tinta, 'line-opacity': 0.9, 'line-width': 1.2 } },
-        // rede existente (cadastro anterior à universalização): contexto, abaixo de tudo o que é novo
+        // Hierarquia: base (bairros e ruas) recuada em tons de azul; contexto (rede antiga, comunidades) em cores próprias;
+        // a obra por cima, com contorno escuro para não se misturar com nada.
+        // comunidades (SIGeo, Urbanismo): hachura rosa com contorno cheio, desligada no início
+        { id: 'comunidades', type: 'fill', source: 'comunidades', layout: { visibility: 'none' }, paint: { 'fill-pattern': 'hachura' } },
+        { id: 'comunidades-linha', type: 'line', source: 'comunidades', layout: { visibility: 'none' }, paint: { 'line-color': c.comunidade, 'line-opacity': 0.95, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.8, 15, 1.8] } },
+        // rede existente (cadastro anterior à universalização): ciano fino, por baixo de tudo o que é novo
         { id: 'rede', type: 'line', source: 'rede', layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': c.rede, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 13, 1.2, 16, 2.4] } },
-        { id: 'bairro-foco', type: 'fill', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'fill-color': c.tinta, 'fill-opacity': 0.14 } },
-        { id: 'comunidade-destaque', type: 'line', source: 'comunidades', filter: ['==', ['get', 'nome'], '\u0000'], paint: { 'line-color': c.tinta, 'line-width': 3.2 } },
+          paint: { 'line-color': c.rede, 'line-opacity': 0.8, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 13, 1, 16, 2.2] } },
+        // lugar escolhido no "Ir para": o resto da cidade escurece e o lugar ganha contorno
+        { id: 'bairro-mascara', type: 'fill', source: 'bairros', filter: ['==', ['get', 'nome'], '\u0000'], paint: { 'fill-color': c.agua, 'fill-opacity': 0.55 } },
+        { id: 'bairro-foco', type: 'fill', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'fill-color': c.tinta, 'fill-opacity': 0.06 } },
+        { id: 'comunidade-destaque', type: 'line', source: 'comunidades', filter: ['==', ['get', 'nome'], '\u0000'], paint: { 'line-color': c.comunidade, 'line-width': 3.4 } },
         { id: 'bairro-destaque', type: 'line', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'line-color': c.destaque, 'line-width': 2.2 } },
-        // traçado do projeto da universalização (painel da concessionária): previsto tracejado, executado cheio
+        // traçado do projeto da universalização (painel da concessionária): contorno escuro por baixo, previsto tracejado, executado cheio
+        { id: 'obra-contorno', type: 'line', source: 'obra', layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': c.contorno, 'line-opacity': 0.85, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, ['match', ['get', 'situacao'], 'previsto', 2.6, 4.6], 13, ['match', ['get', 'situacao'], 'previsto', 3.8, 6.4], 16, ['match', ['get', 'situacao'], 'previsto', 5.6, 10]] } },
         { id: 'obra-previsto', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'previsto'], layout: { 'line-cap': 'butt', 'line-join': 'round' },
-          paint: { 'line-color': c.previsto, 'line-opacity': 0.95, 'line-dasharray': [2, 1.5], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 13, 1.8, 16, 3.2] } },
+          paint: { 'line-color': c.previsto, 'line-opacity': 0.95, 'line-dasharray': [2.2, 1.4], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.1, 13, 2, 16, 3.4] } },
         { id: 'obra-andamento', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'andamento'], layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': c.destaque, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 13, 3, 16, 5] } },
+          paint: { 'line-color': c.destaque, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 13, 3.4, 16, 5.6] } },
         { id: 'obra-executado', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'executado'], layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': c.executado, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.6, 13, 4, 16, 7] } },
+          paint: { 'line-color': c.executado, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2.8, 13, 4.4, 16, 7.4] } },
         {
           id: 'etes', type: 'circle', source: 'etes',
           paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4.5, 14, 8], 'circle-color': c.ete,
@@ -178,6 +185,19 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     mapa.setPaintProperty('nomes', 'text-color', n.tinta2);
     mapa.setPaintProperty('nomes', 'text-halo-color', n.papel);
   });
+  // hachura das comunidades: linhas a 45°, desenhada aqui para não depender de arquivo de imagem
+  mapa.on('styleimagemissing', (e) => {
+    if (e.id !== 'hachura' || mapa.hasImage('hachura')) return;
+    const t = 12, cv = document.createElement('canvas');
+    cv.width = cv.height = t * 2;
+    const g = cv.getContext('2d')!;
+    g.fillStyle = c.comunidade; g.globalAlpha = 0.14; g.fillRect(0, 0, t * 2, t * 2);
+    g.globalAlpha = 0.75; g.strokeStyle = c.comunidade; g.lineWidth = 2.2;
+    g.beginPath();
+    for (let k = -2; k <= 2; k++) { g.moveTo(k * t, t * 2); g.lineTo(k * t + t * 2, 0); }
+    g.stroke();
+    mapa.addImage('hachura', g.getImageData(0, 0, t * 2, t * 2), { pixelRatio: 2 });
+  });
   mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   // "Perto de mim": a localização fica só no aparelho; nada é enviado a servidor
   const geo_ = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true, timeout: 15000 }, fitBoundsOptions: { maxZoom: 15.5 }, showAccuracyCircle: false });
@@ -194,13 +214,13 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     const largura = (a: number, b: number, d: number) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 14, b, 17, d] as unknown as number;
     mapa.addLayer({ id: 'ruas-local', type: 'line', source: 'ruas', filter: ['==', ['get', 'c'], 'local'], minzoom: 11.5,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': k.tinta, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11.5, 0.08, 14, 0.22], 'line-width': largura(0.3, 1.2, 6) } }, 'bairros-linha');
+      paint: { 'line-color': k.rua, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11.5, 0.35, 14, 0.8], 'line-width': largura(0.3, 1.2, 6) } }, 'bairros-linha');
     mapa.addLayer({ id: 'ruas-coletora', type: 'line', source: 'ruas', filter: ['==', ['get', 'c'], 'coletora'],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': k.tinta, 'line-opacity': 0.3, 'line-width': largura(0.6, 2, 9) } }, 'bairros-linha');
+      paint: { 'line-color': k.rua, 'line-opacity': 0.9, 'line-width': largura(0.6, 2, 9) } }, 'bairros-linha');
     mapa.addLayer({ id: 'ruas-principal', type: 'line', source: 'ruas', filter: ['==', ['get', 'c'], 'principal'],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': k.tinta, 'line-opacity': 0.42, 'line-width': largura(1, 3, 12) } }, 'bairros-linha');
+      paint: { 'line-color': k.ruaPrincipal, 'line-opacity': 1, 'line-width': largura(1, 3, 12) } }, 'bairros-linha');
     mapa.addLayer({ id: 'ruas-nomes', type: 'symbol', source: 'ruas', minzoom: 14.5, filter: ['has', 'n'],
       layout: { 'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 10, 17, 13], 'text-max-angle': 30, 'symbol-spacing': 300 },
       paint: { 'text-color': k.tinta2, 'text-halo-color': k.papel, 'text-halo-width': 1.4 } }, 'etes');
@@ -394,7 +414,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   const EXTRAS: { id: string; nome: string; camadas: string[]; desenho: string }[] = [
     { id: 'rede', nome: 'Rede que já existia', camadas: ['rede'], desenho: traco('<line x1="1" y1="7" x2="27" y2="7" style="stroke:var(--rede-existente)" stroke-width="2" stroke-linecap="round"/>') },
     { id: 'etes', nome: 'Estações de tratamento', camadas: ['etes'], desenho: traco('<circle cx="14" cy="7" r="5.5" style="fill:var(--petroleo-ete);stroke:var(--papel)" stroke-width="2"/>') },
-    { id: 'comunidades', nome: 'Comunidades', camadas: ['comunidades', 'comunidades-linha'], desenho: traco('<rect x="2" y="1.5" width="24" height="11" rx="2" style="fill:var(--tinta);stroke:var(--tinta)" fill-opacity=".28" stroke-width="1.2"/>') },
+    { id: 'comunidades', nome: 'Comunidades', camadas: ['comunidades', 'comunidades-linha'], desenho: traco('<defs><pattern id="hachura-leg" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="5" style="stroke:var(--comunidade)" stroke-width="2"/></pattern></defs><rect x="2" y="1.5" width="24" height="11" rx="2" fill="url(#hachura-leg)" style="stroke:var(--comunidade)" stroke-width="1.4"/>') },
   ];
   const baciasKm = new Map<string, number>();
   for (const t of trechos) if (t.bacia) baciasKm.set(t.bacia, (baciasKm.get(t.bacia) ?? 0) + t.m);
@@ -415,7 +435,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     <p class="secao__nota legenda__medido" id="medido"></p>
     <p class="legenda__titulo">Mostrar também</p>
     <ul class="legenda__itens extras">
-      <li><button type="button" class="chave" data-so-com aria-pressed="false">${traco('<rect x="2" y="1.5" width="24" height="11" rx="2" style="fill:none;stroke:var(--executado)" stroke-width="1.6"/>')}<span>Só a obra em comunidades</span></button></li>
+      <li><button type="button" class="chave" data-so-com aria-pressed="false">${traco('<rect x="2" y="1.5" width="24" height="11" rx="2" style="fill:none;stroke:var(--comunidade)" stroke-width="1.6"/><line x1="6" y1="7" x2="22" y2="7" style="stroke:var(--executado)" stroke-width="3" stroke-linecap="round"/>')}<span>Só a obra em comunidades</span></button></li>
       ${EXTRAS.map((k) => `<li><button type="button" class="chave" data-camada="${k.id}" aria-pressed="false">${k.desenho}<span>${esc(k.nome)}</span></button></li>`).join('')}
     </ul>
     <ol class="com-ranking" id="com-ranking" hidden></ol>
@@ -429,7 +449,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   quandoPronto(() => {
     mapa.addSource('obra-fora', { type: 'geojson', data: vazio });
     mapa.addLayer({ id: 'obra-fora', type: 'line', source: 'obra-fora', layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': c.tinta, 'line-opacity': 0.22, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 16, 2.4] } }, 'obra-previsto');
+      paint: { 'line-color': c.tinta, 'line-opacity': 0.18, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.6, 16, 1.8] } }, 'obra-contorno');
     desenhar();
   });
   const onde = () => {
@@ -464,6 +484,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     }
     mapa.setFilter('bairro-destaque', ['==', ['get', 'nome'], tipo === 'bairro' ? nome : '']);
     mapa.setFilter('bairro-foco', ['==', ['get', 'nome'], tipo === 'bairro' ? nome : '']);
+    mapa.setFilter('bairro-mascara', tipo === 'bairro' ? ['!=', ['get', 'nome'], nome] : ['==', ['get', 'nome'], '\u0000']);
     mapa.setPaintProperty('bairro-destaque', 'line-width', tipo === 'bairro' ? 3.2 : 2.2);
     mapa.setFilter('comunidade-destaque', ['==', ['get', 'nome'], tipo === 'comunidade' ? nome : '\u0000']);
     // ranking das comunidades: quanto da obra passa em cada uma, dentro do lugar escolhido
@@ -538,7 +559,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   // entrada: a câmera chega à cidade e a obra aparece em camadas (previsto, andamento, executado)
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const ordem: [string, string, number][] = [
-      ['rede', 'line-opacity', 200], ['obra-previsto', 'line-opacity', 700], ['obra-andamento', 'line-opacity', 1400],
+      ['rede', 'line-opacity', 200], ['obra-contorno', 'line-opacity', 700], ['obra-previsto', 'line-opacity', 700], ['obra-andamento', 'line-opacity', 1400],
       ['obra-executado', 'line-opacity', 1900], ['etes', 'circle-opacity', 2400],
     ];
     quandoPronto(() => {
@@ -556,7 +577,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
       for (const [id, prop, atraso] of ordem) {
         setTimeout(() => {
           mapa.setPaintProperty(id, `${prop}-transition` as 'line-opacity', { duration: 900, delay: 0 } as never);
-          mapa.setPaintProperty(id, prop as 'line-opacity', id === 'obra-previsto' ? 0.95 : 1);
+          mapa.setPaintProperty(id, prop as 'line-opacity', ({ 'obra-previsto': 0.95, rede: 0.8, 'obra-contorno': 0.85 } as Record<string, number>)[id] ?? 1);
           if (id === 'etes') mapa.setPaintProperty('etes', 'circle-stroke-opacity', 1);
         }, atraso);
       }

@@ -98,7 +98,11 @@
   --bairro: #1c4c8a;
   --bairro-sem: #174379;
   --bairro-linha: rgb(255 255 255 / 0.22);
-  --rede-existente: rgb(198 210 230 / 0.32);
+  --rede-existente: #5ec8e5;
+  --comunidade: #ff9ecb;
+  --contorno: #0a2347;
+  --rua: #2c5a96;
+  --rua-principal: #3a6aa8;
   --petroleo-ete: #ffffff;
   color: var(--tinta);
 }

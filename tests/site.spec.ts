@@ -3,11 +3,15 @@ import { expect, test } from '@playwright/test';
 
 test('mostra os números do ofício', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esgoto coletado em mais ruas de Niterói');
-  await expect(page.locator('#numeros-ano1')).toContainText('41,4');
-  await expect(page.locator('#numeros-ano1')).toContainText('3.849');
-  await expect(page.locator('#numeros-ano2')).toContainText('90,7');
-  await expect(page.locator('#numeros-ano2')).toContainText('6.424');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rede de esgoto em Niterói');
+  await expect(page.locator('#tubo')).toHaveAttribute('aria-label', /41,4 km.*90,7 km/);
+  await expect(page.locator('#carimbo')).toContainText('Ofício DIR nº 568/2026');
+  const rede = page.locator('#quadro tbody tr').first();
+  await expect(rede).toContainText('41.402');
+  await expect(rede).toContainText('90.741');
+  await expect(rede).toContainText('132.143');
+  await expect(page.locator('#quadro')).toContainText('3.849');
+  await expect(page.locator('#quadro')).toContainText('6.424');
   await expect(page.locator('#tabela-bacias-2027 tfoot')).toContainText('R$ 122,0 mi');
 });
 

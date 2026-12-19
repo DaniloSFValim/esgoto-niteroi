@@ -12,15 +12,6 @@ const SERVICOS: { id: Servico; nome: string; fmt: (v: number) => string; eixo: (
   { id: 'elevatorias', nome: 'Elevatórias', fmt: (v) => `${inteiro(v)} ${v === 1 ? 'elevatória' : 'elevatórias'}`, eixo: (v) => (Number.isInteger(v) ? inteiro(v) : '') },
 ];
 
-function numeros(alvo: HTMLElement, itens: { valor: string; unidade?: string; rotulo: string }[], previsto = false) {
-  alvo.classList.toggle('numeros--previsto', previsto);
-  alvo.innerHTML = itens
-    .map((i) => `<div><dd>${esc(i.valor)}${i.unidade ? `<small>${esc(i.unidade)}</small>` : ''}</dd><dt>${esc(i.rotulo)}</dt></div>`)
-    .join('');
-  // dt antes de dd no DOM, como pede a lista de definição; a ordem visual vem do CSS
-  alvo.querySelectorAll('div').forEach((d) => d.prepend(d.querySelector('dt')!));
-}
-
 function escolha(alvo: HTMLElement, opcoes: { id: string; nome: string }[], atual: string, aoMudar: (id: string) => void) {
   alvo.replaceChildren();
   const botoes = opcoes.map((o) => {
@@ -94,16 +85,32 @@ async function iniciar() {
 
   /* ---------- abertura */
   desenharTubo($('tubo'), total1.rede_m!, soma2('rede'));
+  $('carimbo').innerHTML = [
+    ['Concessionária', r.concessionaria],
+    ['Documento', r.oficio],
+    ['Data', dataBr(r.data)],
+    ['Período', 'nov/2025 a dez/2027'],
+  ].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+
+  /* ---------- quadro de quantidades */
+  const linhasQuadro: { nome: string; un: string; a: number; b: number; fmt: (v: number) => string }[] = [
+    { nome: 'Rede coletora', un: 'm', a: total1.rede_m!, b: soma2('rede'), fmt: inteiro },
+    { nome: 'Linha de recalque', un: 'm', a: total1.recalque_m!, b: soma2('recalque'), fmt: inteiro },
+    { nome: 'Ligações de imóveis', un: 'un.', a: total1.ligacoes!, b: soma2('ligacoes'), fmt: inteiro },
+    { nome: 'Estações elevatórias', un: 'un.', a: total1.elevatorias!, b: soma2('elevatorias'), fmt: inteiro },
+    { nome: 'Valor estimado', un: 'R$ mi', a: d.ano1.financeiro_total / 1e6, b: valor2027 / 1e6, fmt: (v) => decimal(v, 2) },
+  ];
+  $('quadro').innerHTML = `
+    <thead><tr><th scope="col">Serviço</th><th scope="col">Unidade</th>
+      <th scope="col" class="n"><span class="traco traco--cheio" aria-hidden="true"></span>Primeiro ano<small>executado</small></th>
+      <th scope="col" class="n"><span class="traco traco--tracejado" aria-hidden="true"></span>2027<small>previsto</small></th>
+      <th scope="col" class="n">Total</th></tr></thead>
+    <tbody>${linhasQuadro.map((l) => `<tr><th scope="row">${esc(l.nome)}<small class="un-m">${esc(l.un)}</small></th><td class="un">${esc(l.un)}</td>
+      <td class="n">${esc(l.fmt(l.a))}</td><td class="n">${esc(l.fmt(l.b))}</td><td class="n">${esc(l.fmt(l.a + l.b))}</td></tr>`).join('')}</tbody>
+    <caption>Primeiro ano: ${esc(d.ano1.periodo.toLowerCase())}, executado e informado pela concessionária. 2027: cronograma previsto. Valor estimado é a quantidade multiplicada por um preço unitário fixo da concessionária, não o custo apurado da obra.</caption>`;
 
   /* ---------- primeiro ano */
   $('ano1-periodo').textContent = `${d.ano1.periodo}, segundo o ${r.oficio}.`;
-  numeros($('numeros-ano1'), [
-    { valor: decimal(total1.rede_m! / 1000), unidade: 'km', rotulo: 'de rede coletora de esgoto' },
-    { valor: inteiro(total1.ligacoes), rotulo: 'ligações de imóveis à rede' },
-    { valor: inteiro(total1.elevatorias), rotulo: 'estações elevatórias' },
-    { valor: decimal(total1.recalque_m! / 1000), unidade: 'km', rotulo: 'de linha de recalque' },
-    { valor: `R$ ${decimal(d.ano1.financeiro_total / 1e6)}`, unidade: 'milhões', rotulo: 'valor estimado pela concessionária' },
-  ]);
 
   $('tabela-regioes').innerHTML = `
     <thead><tr><th>Região</th><th>Bacia</th><th>Situação</th><th class="n">Rede</th><th class="n">Ligações</th><th class="n">Elevatórias</th><th class="n">Recalque</th></tr></thead>
@@ -129,13 +136,6 @@ async function iniciar() {
   });
 
   /* ---------- 2027 */
-  numeros($('numeros-ano2'), [
-    { valor: decimal(soma2('rede') / 1000), unidade: 'km', rotulo: 'de rede coletora' },
-    { valor: inteiro(soma2('ligacoes')), rotulo: 'ligações' },
-    { valor: inteiro(soma2('elevatorias')), rotulo: 'estações elevatórias' },
-    { valor: decimal(soma2('recalque') / 1000), unidade: 'km', rotulo: 'de linha de recalque' },
-    { valor: `R$ ${decimal(valor2027 / 1e6)}`, unidade: 'milhões', rotulo: 'valor estimado pela concessionária' },
-  ], true);
 
   const bacias = [...new Set(cron.map((c) => c.bacia))];
   const meses = d.ano2.meses;

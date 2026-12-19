@@ -22,36 +22,46 @@
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
   <header class="topo">
-    <div class="topo__marca">
-      <span class="topo__orgao">Prefeitura de Niterói</span>
-      <span class="topo__setor">Secretaria de Conservação e Serviços Públicos</span>
-    </div>
+    <a class="topo__marca" href="/" aria-label="Início: rede de esgoto em Niterói">
+      <img src="/brasao.png" alt="" width="36" height="45" />
+      <span><span class="topo__orgao">Prefeitura de Niterói</span>
+      <span class="topo__setor">Secretaria de Conservação e Serviços Públicos</span></span>
+    </a>
     <nav class="topo__nav" aria-label="Seções">
-      <a href="#ano1">Primeiro ano</a>
+      <a href="#quantidades">Quantidades</a>
       <a href="#mapa">Mapa</a>
       <a href="#ano2">2027</a>
-      <a href="#ruas">Ruas</a>
+      <a href="#ruas">Sua rua</a>
       <a href="#dados">Dados abertos</a>
     </nav>
   </header>
 
   <main id="conteudo">
     <section class="abertura" aria-labelledby="titulo">
-      <h1 id="titulo">Esgoto coletado em mais ruas de Niterói</h1>
-      <p class="abertura__lede">
-        A Águas de Niterói, concessionária do saneamento, está levando rede de esgoto a ruas,
-        condomínios e comunidades que ainda não tinham coleta. Aqui você acompanha o que já foi
-        instalado e o que está previsto para 2027.
-      </p>
-      <figure class="tubo" id="tubo" aria-describedby="tubo-legenda"></figure>
+      <div class="abertura__texto">
+        <h1 id="titulo">Rede de esgoto em Niterói</h1>
+        <p class="abertura__lede">
+          Onde a Águas de Niterói já instalou rede coletora e onde ela chega em 2027,
+          rua por rua, com os números que a concessionária informou à Prefeitura.
+        </p>
+      </div>
+      <dl class="carimbo" id="carimbo" aria-label="Origem dos dados"></dl>
+      <figure class="linha-esgoto" id="tubo"></figure>
+    </section>
+
+    <section class="secao" id="quantidades" aria-labelledby="quant-titulo">
+      <div class="secao__cab">
+        <h2 id="quant-titulo">Quadro de quantidades</h2>
+        <p class="secao__nota">O que foi executado no primeiro ano e o que está previsto para 2027.</p>
+      </div>
+      <div class="rolagem" tabindex="0" role="region" aria-label="Quadro de quantidades"><table class="tabela tabela--quadro" id="quadro"></table></div>
     </section>
 
     <section class="secao" id="ano1" aria-labelledby="ano1-titulo">
       <div class="secao__cab">
-        <h2 id="ano1-titulo">Primeiro ano</h2>
+        <h2 id="ano1-titulo">Primeiro ano, região por região</h2>
         <p id="ano1-periodo" class="secao__nota"></p>
       </div>
-      <dl class="numeros" id="numeros-ano1"></dl>
       <h3>Regiões que começaram primeiro</h3>
       <p class="secao__texto">As seis regiões priorizadas no início do programa, em novembro de 2025, e a situação informada pela concessionária.</p>
       <div class="rolagem" tabindex="0" role="region" aria-label="Tabela das regiões priorizadas"><table class="tabela" id="tabela-regioes"></table></div>
@@ -80,7 +90,6 @@
         <h2 id="ano2-titulo">O que está previsto para 2027</h2>
         <p class="secao__nota">Cronograma físico e financeiro enviado pela concessionária. O planejamento pode mudar durante a execução.</p>
       </div>
-      <dl class="numeros" id="numeros-ano2"></dl>
       <div class="escolha" role="radiogroup" aria-label="Serviço mostrado nos gráficos" id="escolha-servico"></div>
       <figure class="grafico" id="grafico-mensal"></figure>
       <h3>Por bacia</h3>
@@ -100,8 +109,8 @@
 
     <section class="secao" id="ruas" aria-labelledby="ruas-titulo">
       <div class="secao__cab">
-        <h2 id="ruas-titulo">Procure sua rua</h2>
-        <p class="secao__nota">Ruas, condomínios e comunidades atendidos no primeiro ano e previstos para 2027.</p>
+        <h2 id="ruas-titulo">A rede passa na sua rua?</h2>
+        <p class="secao__nota">Busque pelo nome da rua, do bairro ou da comunidade. Se a rua não aparece, ela não está no relatório da concessionária.</p>
       </div>
       <div class="filtros">
         <div class="escolha" role="radiogroup" aria-label="Qual lista" id="escolha-lista"></div>
@@ -137,8 +146,11 @@
   </main>
 
   <footer class="rodape">
-    <p>Prefeitura Municipal de Niterói, Secretaria de Conservação e Serviços Públicos (SECONSER).</p>
+    <img src="/brasao.png" alt="" width="28" height="35" />
+    <div>
+    <p>Prefeitura Municipal de Niterói. Secretaria de Conservação e Serviços Públicos (SECONSER).</p>
     <p>Dados: Águas de Niterói, <span id="rodape-oficio"></span>. Limites de bairros: Prefeitura de Niterói. Dados abertos sob licença CC BY 4.0.</p>
+    </div>
   </footer>
 
   <script type="module" src="/src/main.ts"></script>

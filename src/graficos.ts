@@ -57,29 +57,37 @@ function caminhoBarra(x: number, y: number, w: number, h: number, r = 4) {
   return `M${x},${y + h}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + w - rr}Q${x + w},${y} ${x + w},${y + rr}V${y + h}Z`;
 }
 
-/* ------------------------------------------------------------ tubo da abertura (HTML: o texto não encolhe no celular) */
+/* ------------------------------------------------------------ linha de esgoto da abertura
+   Convenção de desenho de projeto: trecho executado em traço cheio, trecho previsto tracejado,
+   poços de visita (PV) marcados a cada 10 km. Em HTML para o texto não encolher no celular. */
 export function desenharTubo(fig: HTMLElement, feitoM: number, previstoM: number) {
   const total = feitoM + previstoM;
-  const pf = (feitoM / total) * 100;
-  const marcas: string[] = [];
-  for (let k = 0; k * 1000 <= total; k += 20) {
-    marcas.push(`<span style="left:${((k * 1000) / total) * 100}%">${k === 0 ? '0 km' : k}</span>`);
+  const pct = (m: number) => (m / total) * 100;
+  const pf = pct(feitoM);
+  const pvs: string[] = [];
+  const escala: string[] = [];
+  for (let k = 0; k * 1000 <= total; k += 10) {
+    const feito = k * 1000 <= feitoM;
+    pvs.push(`<i class="pv${feito ? ' pv--feito' : ''}" style="left:${pct(k * 1000)}%"></i>`);
+    if (k % 20 === 0) escala.push(`<span style="left:${pct(k * 1000)}%">${k === 0 ? '0 km' : k}</span>`);
   }
   fig.setAttribute('role', 'img');
   fig.setAttribute('aria-label', `${km(feitoM)} de rede instalados no primeiro ano e mais ${km(previstoM)} previstos para 2027.`);
+  fig.style.setProperty('--feito', `${pf}%`);
   fig.innerHTML = `
     <div class="tubo__rotulos" aria-hidden="true">
-      <div style="width:${pf}%"><strong>${esc(km(feitoM))}</strong><span>instalados no primeiro ano</span></div>
-      <div><strong>+ ${esc(km(previstoM))}</strong><span>previstos para 2027</span></div>
+      <div class="tubo__rotulo tubo__rotulo--feito"><strong>${esc(decimal(feitoM / 1000))}<small> km</small></strong><span>instalados no primeiro ano</span></div>
+      <div class="tubo__rotulo tubo__rotulo--previsto"><strong>+${esc(decimal(previstoM / 1000))}<small> km</small></strong><span>previstos para 2027</span></div>
     </div>
-    <div class="tubo__barra" aria-hidden="true">
-      <span class="tubo__feito" style="width:${pf}%"></span><span class="tubo__previsto"></span>
+    <div class="tubo__linha" aria-hidden="true">
+      <span class="tubo__feito"></span><span class="tubo__previsto"></span>${pvs.join('')}<span class="tubo__seta"></span>
     </div>
-    <div class="tubo__escala" aria-hidden="true">${marcas.join('')}</div>
-    <figcaption id="tubo-legenda">Rede coletora de esgoto, em quilômetros. Trecho cheio: instalado de novembro de 2025 a dezembro de 2026. Trecho listrado: previsto pela concessionária para 2027.</figcaption>`;
+    <div class="tubo__escala" aria-hidden="true">${escala.join('')}</div>
+    <figcaption>Rede coletora em quilômetros. Traço cheio: instalada de novembro de 2025 a dezembro de 2026. Tracejado: prevista para 2027. Cada círculo marca 10 km.</figcaption>`;
 }
 
 /* ------------------------------------------------------------ barras mensais */
+let contaHachura = 0;
 export type Serie = { mes: string; valor: number; detalhe?: { nome: string; valor: number }[] };
 
 export function barrasMensais(
@@ -96,6 +104,11 @@ export function barrasMensais(
   const sy = (v: number) => m.t + ih - (v / teto) * ih;
   const bw = iw / serie.length;
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opc.titulo });
+  // previsto = hachura no mesmo tom do executado (não uma segunda cor)
+  const idH = `hachura-${++contaHachura}`;
+  const pat = el('pattern', { id: idH, width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, el('defs', {}, svg));
+  el('rect', { width: 6, height: 6, fill: 'var(--previsto-suave)' }, pat);
+  el('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: 'var(--previsto)', 'stroke-width': 2.5 }, pat);
 
   if (!compacto) {
     for (let i = 0; i <= 4; i++) {
@@ -107,7 +120,7 @@ export function barrasMensais(
   const maxIdx = serie.reduce((a, s, i) => (s.valor > serie[a].valor ? i : a), 0);
   serie.forEach((s, i) => {
     const x = m.l + i * bw, w = Math.max(2, bw - (compacto ? 3 : 10)), bx = x + (bw - w) / 2;
-    if (s.valor > 0) el('path', { d: caminhoBarra(bx, sy(s.valor), w, sy(0) - sy(s.valor)), fill: opc.cor ?? 'var(--previsto)' }, svg);
+    if (s.valor > 0) el('path', { d: caminhoBarra(bx, sy(s.valor), w, sy(0) - sy(s.valor)), fill: opc.cor ?? `url(#${idH})`, stroke: 'var(--previsto)', 'stroke-width': compacto ? 1 : 1.5 }, svg);
     if (!compacto || i % 3 === 0) texto(svg, x + bw / 2, H - m.b + (compacto ? 14 : 18), mesCurto(s.mes), { class: 'eixo', 'text-anchor': 'middle' });
     if (!compacto && i === maxIdx && s.valor > 0) texto(svg, x + bw / 2, sy(s.valor) - 6, opc.unidade(s.valor), { class: 'rotulo-dado', 'text-anchor': 'middle' });
     // alvo maior que a barra, para mouse, toque e teclado

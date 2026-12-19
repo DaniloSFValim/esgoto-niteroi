@@ -568,6 +568,51 @@ async function listasBairros(foraDoMapa: number) {
     .map((f) => `<li><span>${esc(f.properties.nome)}</span><span>${esc(f.properties.capacidade ?? '')}</span>${f.properties.atende ? `<small>Atende: ${esc(f.properties.atende)}</small>` : ''}</li>`).join('');
 }
 
-iniciar().catch(() => {
+/** Os números em destaque contam até o valor quando aparecem na tela (uma vez). */
+function contarAoVer(raiz: ParentNode = document) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const nf = (c: number) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c });
+  raiz.querySelectorAll<HTMLElement>('.frase strong').forEach((el) => {
+    const m = el.textContent!.match(/^([\d.]+)(?:,(\d+))?(.*)$/);
+    if (!m) return;
+    const casas = m[2]?.length ?? 0;
+    const alvo = Number(`${m[1].replace(/\./g, '')}.${m[2] ?? 0}`);
+    const final = el.textContent!;
+    // o leitor de tela lê sempre o valor final; só o número visível conta
+    el.style.minWidth = `${el.offsetWidth}px`;
+    el.style.display = 'inline-block';
+    el.innerHTML = `<span aria-hidden="true"></span><span class="visualmente-oculto">${esc(final)}</span>`;
+    const vis = el.firstElementChild as HTMLElement;
+    vis.textContent = `${nf(casas).format(0)}${m[3]}`;
+    const obs = new IntersectionObserver((e) => {
+      if (!e[0].isIntersecting) return;
+      obs.disconnect();
+      const t0 = performance.now(), dur = 1100;
+      const passo = (t: number) => {
+        const k = Math.min(1, (t - t0) / dur), v = alvo * (1 - (1 - k) ** 3);
+        vis.textContent = k < 1 ? `${nf(casas).format(v)}${m[3]}` : final;
+        if (k < 1) requestAnimationFrame(passo);
+      };
+      requestAnimationFrame(passo);
+    }, { threshold: 0.6 });
+    obs.observe(el);
+  });
+}
+
+/** O menu marca a seção que está na tela. */
+function marcarSecaoAtual() {
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.topo__nav a[href^="#"]')];
+  const alvos = links.map((a) => document.getElementById(a.hash.slice(1))).filter(Boolean) as HTMLElement[];
+  if (!alvos.length || !('IntersectionObserver' in window)) return;
+  const obs = new IntersectionObserver((es) => {
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      links.forEach((a) => a.setAttribute('aria-current', String(a.hash === `#${e.target.id}`)));
+    }
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  alvos.forEach((s) => obs.observe(s));
+}
+
+iniciar().then(() => { contarAoVer(); marcarSecaoAtual(); }).catch(() => {
   $('conteudo').insertAdjacentHTML('afterbegin', '<p class="aviso" style="margin:1rem">Não foi possível carregar os dados. Recarregue a página em alguns instantes.</p>');
 });

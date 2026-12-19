@@ -146,7 +146,8 @@ for (const pagina of ['/', '/numeros']) {
 
 for (const [pagina, esquema] of [['/', 'light'], ['/', 'dark'], ['/numeros', 'light'], ['/numeros', 'dark']] as const) {
   test(`acessibilidade (axe, WCAG 2 AA): ${pagina}, modo ${esquema === 'light' ? 'claro' : 'escuro'}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: esquema });
+    // o contraste vale para o estado final: as entradas ao rolar (opacidade) ficam desligadas
+    await page.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' });
     await page.goto(pagina === '/' ? '/?rua=mato+grosso' : pagina);
     await expect(page.locator(pagina === '/' ? '#achados li' : '#ranking-bairros li').first()).toBeVisible();
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.maplibregl-canvas').analyze();

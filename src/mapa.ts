@@ -203,6 +203,8 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   // "Perto de mim": a localização fica só no aparelho; nada é enviado a servidor
   const geo_ = new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true, timeout: 15000 }, fitBoundsOptions: { maxZoom: 15.5 }, showAccuracyCircle: false });
   mapa.addControl(geo_, 'top-right');
+  // o MapLibre só dá nome ao botão depois de checar o suporte (assíncrono): nomear já, para leitores de tela
+  tela.querySelector('.maplibregl-ctrl-geolocate')?.setAttribute('aria-label', 'Perto de mim');
 
   // a atribuição começa recolhida (o botão "i" abre), para não cobrir o mapa no celular
   mapa.once('load', () => tela.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));

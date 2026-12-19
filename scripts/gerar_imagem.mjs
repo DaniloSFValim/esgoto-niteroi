@@ -54,7 +54,7 @@ body { margin: 0; width: 1200px; height: 630px; font-family: PS; color: #fff; di
 .txt { width: 600px; box-sizing: border-box; padding: 48px 0 44px 60px; display: flex; flex-direction: column; }
 .org { display: flex; align-items: center; gap: 16px; }
 .org img { width: 46px; } .org b { font-family: AR; font-stretch: 85%; display: block; font-size: 26px; } .org span { color: #c9d8ee; font-size: 19px; }
-h1 { font-family: AR; font-stretch: 78%; font-size: 74px; line-height: .95; font-weight: 800; margin: 34px 0 0; }
+h1 { font-family: AR; font-stretch: 78%; font-size: 62px; line-height: .95; font-weight: 800; margin: 28px 0 0; }
 .num { margin-top: auto; font-size: 25px; color: #dce7f6; line-height: 1.3; }
 .num strong { display: block; font-family: AR; font-stretch: 78%; font-size: 92px; line-height: 1; font-weight: 800; color: #ffd23f; }
 .barra { position: relative; height: 12px; margin: 22px 0 14px; background: repeating-linear-gradient(90deg, rgb(255 255 255/.8) 0 14px, transparent 14px 22px); }
@@ -64,7 +64,7 @@ h1 { font-family: AR; font-stretch: 78%; font-size: 74px; line-height: .95; font
 </style></head><body>
 <div class="txt">
   <div class="org"><img src="data:image/png;base64,${brasao}"><div><b>Prefeitura de Niterói</b><span>Secretaria de Conservação e Serviços Públicos</span></div></div>
-  <h1>Rede de esgoto<br>em Niterói</h1>
+  <h1>Universalização<br>do saneamento<br>em Niterói</h1>
   <div class="num"><strong>${fmt(feito)} km</strong>de rede coletora instalados, de ${fmt(total)} km previstos até ${meses[+mesFim - 1]}/${anoFim}</div>
   <div class="barra"><i></i></div>
   <div class="rod">Rua por rua no mapa · dados de ${atualizado}</div>

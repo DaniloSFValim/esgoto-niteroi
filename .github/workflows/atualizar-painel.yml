@@ -1,0 +1,56 @@
+name: Atualizar com o painel da concessionária
+
+# Lê o painel público (Power BI) da Águas de Niterói todos os dias. Se os números
+# mudaram e passam na conferência e nos testes, grava na main e o Cloudflare publica.
+# Se o painel mudar de formato ou sair do ar, a rotina falha (o GitHub avisa por
+# e-mail) e o site continua com os últimos dados.
+
+on:
+  schedule:
+    - cron: '30 12 * * *'   # 9h30 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-painel
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Ler o painel
+        run: python3 -I scripts/ler_painel.py
+      - name: Ver se mudou
+        id: mudou
+        run: |
+          if git diff --quiet -- public/dados; then echo "sim=nao" >> "$GITHUB_OUTPUT"; else echo "sim=sim" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.mudou.outputs.sim == 'sim'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Testar a página com os dados novos
+        if: steps.mudou.outputs.sim == 'sim'
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+          npx playwright test
+        env:
+          CI: true
+      - name: Gravar na main
+        if: steps.mudou.outputs.sim == 'sim'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/dados/painel.json public/dados/painel-rede-mensal.csv
+          git commit -m "Dados do painel da concessionária em $(python3 -c 'import json;print(json.load(open("public/dados/painel.json"))["atualizado_em"][:10])')"
+          git push

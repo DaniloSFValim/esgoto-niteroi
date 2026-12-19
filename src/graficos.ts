@@ -60,30 +60,31 @@ function caminhoBarra(x: number, y: number, w: number, h: number, r = 4) {
 /* ------------------------------------------------------------ linha de esgoto da abertura
    Convenção de desenho de projeto: trecho executado em traço cheio, trecho previsto tracejado,
    poços de visita (PV) marcados a cada 10 km. Em HTML para o texto não encolher no celular. */
-export function desenharTubo(fig: HTMLElement, feitoM: number, previstoM: number) {
+export function desenharTubo(fig: HTMLElement, feitoM: number, previstoM: number, txt: { feito: string; previsto: string; legenda: string; aria: string }) {
   const total = feitoM + previstoM;
   const pct = (m: number) => (m / total) * 100;
   const pf = pct(feitoM);
+  const passoEscala = total > 150_000 ? 50 : 20;
   const pvs: string[] = [];
   const escala: string[] = [];
   for (let k = 0; k * 1000 <= total; k += 10) {
     const feito = k * 1000 <= feitoM;
     pvs.push(`<i class="pv${feito ? ' pv--feito' : ''}" style="left:${pct(k * 1000)}%"></i>`);
-    if (k % 20 === 0) escala.push(`<span style="left:${pct(k * 1000)}%">${k === 0 ? '0 km' : k}</span>`);
+    if (k % passoEscala === 0) escala.push(`<span style="left:${pct(k * 1000)}%">${k === 0 ? '0 km' : k}</span>`);
   }
   fig.setAttribute('role', 'img');
-  fig.setAttribute('aria-label', `${km(feitoM)} de rede instalados no primeiro ano e mais ${km(previstoM)} previstos para 2027.`);
+  fig.setAttribute('aria-label', txt.aria);
   fig.style.setProperty('--feito', `${pf}%`);
   fig.innerHTML = `
     <div class="tubo__rotulos" aria-hidden="true">
-      <div class="tubo__rotulo tubo__rotulo--feito"><strong>${esc(decimal(feitoM / 1000))}<small> km</small></strong><span>instalados no primeiro ano</span></div>
-      <div class="tubo__rotulo tubo__rotulo--previsto"><strong>+${esc(decimal(previstoM / 1000))}<small> km</small></strong><span>previstos para 2027</span></div>
+      <div class="tubo__rotulo tubo__rotulo--feito"><strong>${esc(decimal(feitoM / 1000))}<small> km</small></strong><span>${esc(txt.feito)}</span></div>
+      <div class="tubo__rotulo tubo__rotulo--previsto"><strong>${esc(decimal(total / 1000))}<small> km</small></strong><span>${esc(txt.previsto)}</span></div>
     </div>
     <div class="tubo__linha" aria-hidden="true">
       <span class="tubo__feito"></span><span class="tubo__previsto"></span>${pvs.join('')}<span class="tubo__seta"></span>
     </div>
     <div class="tubo__escala" aria-hidden="true">${escala.join('')}</div>
-    <figcaption>Rede coletora em quilômetros. Traço cheio: instalada de novembro de 2025 a dezembro de 2026. Tracejado: prevista para 2027. Cada círculo marca 10 km.</figcaption>`;
+    <figcaption>${esc(txt.legenda)}</figcaption>`;
 }
 
 /* ------------------------------------------------------------ barras mensais */
@@ -142,48 +143,67 @@ export function barrasMensais(
   }
 }
 
-/* ------------------------------------------------------------ previsto x realizado (acumulado) */
-export function acumulado(fig: HTMLElement, meses: string[], previsto: number[], realizado: (number | null)[]) {
+/* ------------------------------------------------------------ curva acumulada: previsto x executado (painel) */
+export type PontoCurva = { mes: string; previsto_m: number; executado_m: number | null };
+
+export function curvaAcumulada(fig: HTMLElement, serie: PontoCurva[]) {
   fig.replaceChildren();
-  const W = 1000, H = 280, m = { t: 20, r: 120, b: 28, l: 56 };
+  // no celular o desenho é mais estreito, para o texto não encolher demais
+  const estreito = fig.clientWidth > 0 && fig.clientWidth < 640;
+  const W = estreito ? 420 : 1000, H = estreito ? 320 : 300, m = { t: 24, r: estreito ? 12 : 132, b: 40, l: estreito ? 48 : 56 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
-  const acP = previsto.reduce<number[]>((a, v) => [...a, (a.at(-1) ?? 0) + v], []);
-  const acR: (number | null)[] = [];
-  let soma = 0;
-  realizado.forEach((v) => { if (v == null) acR.push(null); else { soma += v; acR.push(soma); } });
-  const teto = tetoBonito(Math.max(...acP, ...(acR.filter((v) => v != null) as number[])));
-  const sx = (i: number) => m.l + (iw / (meses.length - 1)) * i;
+  const n = serie.length;
+  const teto = tetoBonito(Math.max(...serie.map((p) => Math.max(p.previsto_m, p.executado_m ?? 0))));
+  const sx = (i: number) => m.l + (iw / (n - 1)) * i;
   const sy = (v: number) => m.t + ih - (v / teto) * ih;
-  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Rede coletora acumulada em 2027: previsto e realizado' });
-  for (let i = 0; i <= 4; i++) {
-    const v = (teto / 4) * i, y = sy(v);
+  const ult = serie.reduce((a, p, i) => (p.executado_m != null ? i : a), -1);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img',
+    'aria-label': ult >= 0
+      ? `Rede coletora acumulada. Até ${mesLongoCurto(serie[ult].mes)}: previsto ${km(serie[ult].previsto_m)}, executado ${km(serie[ult].executado_m!)}. Previsto até ${mesLongoCurto(serie[n - 1].mes)}: ${km(serie[n - 1].previsto_m)}.`
+      : 'Rede coletora acumulada prevista' });
+  const div = Number.isInteger(teto / 5000) && teto % 4000 !== 0 ? 5 : 4; // 250 km vira 5 × 50 km, não 4 × 62,5
+  for (let i = 0; i <= div; i++) {
+    const v = (teto / div) * i, y = sy(v);
     if (i > 0) el('line', { x1: m.l, x2: m.l + iw, y1: y, y2: y, class: 'grade' }, svg);
     texto(svg, m.l - 8, y + 4, i === 0 ? '0' : `${decimal(v / 1000, 0)} km`, { class: 'eixo', 'text-anchor': 'end' });
   }
-  meses.forEach((mm, i) => texto(svg, sx(i), H - 8, mesCurto(mm), { class: 'eixo', 'text-anchor': 'middle' }));
+  serie.forEach((p, i) => {
+    const mes = Number(p.mes.slice(5, 7));
+    if (mes === 1 || (!estreito && (mes === 7 || i === 0))) texto(svg, sx(i), H - m.b + 18, mesCurto(p.mes), { class: 'eixo', 'text-anchor': 'middle' });
+    if (mes === 1 || (!estreito && i === 0)) texto(svg, sx(i), H - m.b + 34, p.mes.slice(0, 4), { class: 'eixo', 'text-anchor': 'middle' });
+  });
   el('line', { x1: m.l, x2: m.l + iw, y1: sy(0), y2: sy(0), class: 'base' }, svg);
 
   const linha = (vals: (number | null)[]) => vals.map((v, i) => (v == null ? '' : `${i === 0 || vals[i - 1] == null ? 'M' : 'L'}${sx(i)},${sy(v)}`)).join('');
-  el('path', { d: linha(acP), fill: 'none', stroke: 'var(--previsto)', 'stroke-width': 2, 'stroke-dasharray': '6 4' }, svg);
-  const ultP = acP.length - 1;
-  texto(svg, sx(ultP) + 10, sy(acP[ultP]) + 4, `Previsto: ${km(acP[ultP])}`, { class: 'rotulo-dado' });
-  const temReal = acR.some((v) => v != null);
-  if (temReal) {
-    el('path', { d: linha(acR), fill: 'none', stroke: 'var(--executado)', 'stroke-width': 2 }, svg);
-    const ult = acR.reduce<number>((a, v, i) => (v != null ? i : a), 0);
-    el('circle', { cx: sx(ult), cy: sy(acR[ult]!), r: 5, style: 'fill:var(--executado);stroke:var(--papel)', 'stroke-width': 2 }, svg);
-    texto(svg, sx(ult) + 10, sy(acR[ult]!) + 4, `Realizado: ${km(acR[ult]!)}`, { class: 'rotulo-dado' });
+  if (ult >= 0) {
+    // diferença entre o previsto e o executado até hoje, em faixa clara
+    const area = serie.slice(0, ult + 1).map((p, i) => `${i ? 'L' : 'M'}${sx(i)},${sy(p.previsto_m)}`).join('')
+      + serie.slice(0, ult + 1).map((p, i) => [i, p] as const).reverse().map(([i, p]) => `L${sx(i)},${sy(p.executado_m ?? 0)}`).join('') + 'Z';
+    el('path', { d: area, fill: 'var(--previsto-suave)', class: 'curva__atraso' }, svg);
+    el('line', { x1: sx(ult), x2: sx(ult), y1: m.t, y2: sy(0), class: 'curva__hoje' }, svg);
   }
-  meses.forEach((mm, i) => {
-    const alvo = el('rect', { x: sx(i) - iw / 22, y: m.t, width: iw / 11, height: ih, class: 'alvo', tabindex: 0, role: 'img',
-      'aria-label': `${mesCurto(mm)}: previsto ${km(acP[i])}${acR[i] != null ? `, realizado ${km(acR[i]!)}` : ''}` }, svg);
-    comDica(alvo, () => `<strong>Até ${esc(mesCurto(mm))}</strong><div>Previsto: ${esc(km(acP[i]))}</div>${acR[i] != null ? `<div>Realizado: ${esc(km(acR[i]!))}</div>` : ''}`);
+  el('path', { d: linha(serie.map((p) => p.previsto_m)), fill: 'none', stroke: 'var(--previsto)', 'stroke-width': 2, 'stroke-dasharray': '6 4' }, svg);
+  if (estreito) texto(svg, sx(n - 1), sy(serie[n - 1].previsto_m) - 10, `Previsto: ${km(serie[n - 1].previsto_m)}`, { class: 'rotulo-dado', 'text-anchor': 'end' });
+  else texto(svg, sx(n - 1) + 10, sy(serie[n - 1].previsto_m) + 4, `Previsto: ${km(serie[n - 1].previsto_m)}`, { class: 'rotulo-dado' });
+  if (ult >= 0) {
+    const p = serie[ult];
+    el('path', { d: linha(serie.map((q) => q.executado_m)), fill: 'none', stroke: 'var(--executado)', 'stroke-width': 2.5 }, svg);
+    el('circle', { cx: sx(ult), cy: sy(p.executado_m!), r: 5, style: 'fill:var(--executado);stroke:var(--papel)', 'stroke-width': 2 }, svg);
+    el('circle', { cx: sx(ult), cy: sy(p.previsto_m), r: 4, style: 'fill:var(--papel);stroke:var(--previsto)', 'stroke-width': 2 }, svg);
+    texto(svg, sx(ult) + 10, sy(p.executado_m!) + 16, `Executado: ${km(p.executado_m!)}`, { class: 'rotulo-dado' });
+    texto(svg, sx(ult) - 10, sy(p.previsto_m) - 8, `Previsto: ${km(p.previsto_m)}`, { class: 'rotulo-dado', 'text-anchor': 'end' });
+  }
+  serie.forEach((p, i) => {
+    const alvo = el('rect', { x: sx(i) - iw / (2 * (n - 1)), y: m.t, width: iw / (n - 1), height: ih, class: 'alvo', tabindex: i === ult || i === n - 1 ? 0 : -1, role: 'img',
+      'aria-label': `Até ${mesLongoCurto(p.mes)}: previsto ${km(p.previsto_m)}${p.executado_m != null ? `, executado ${km(p.executado_m)}` : ''}` }, svg);
+    comDica(alvo, () => `<strong>Até ${esc(mesLongoCurto(p.mes))}</strong><div>Previsto: ${esc(km(p.previsto_m))}</div>${p.executado_m != null ? `<div>Executado: ${esc(km(p.executado_m))}</div>` : ''}`);
   });
   fig.appendChild(svg);
   const cap = document.createElement('figcaption');
-  cap.innerHTML = '<svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" style="stroke:var(--previsto)" stroke-width="2" stroke-dasharray="6 4"/></svg> Previsto (cronograma da concessionária) &nbsp; <svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" style="stroke:var(--executado)" stroke-width="2"/></svg> Realizado (relatórios da concessionária)';
+  cap.innerHTML = '<svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" style="stroke:var(--executado)" stroke-width="2.5"/></svg> Executado &nbsp; <svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" style="stroke:var(--previsto)" stroke-width="2" stroke-dasharray="6 4"/></svg> Previsto &nbsp; <svg width="16" height="10" aria-hidden="true"><rect width="16" height="10" style="fill:var(--previsto-suave)"/></svg> Diferença até hoje. Rede coletora acumulada desde setembro de 2025, segundo o painel da concessionária.';
   fig.appendChild(cap);
 }
+const mesLongoCurto = (aaaamm: string) => `${mesCurto(aaaamm)}/${aaaamm.slice(0, 4)}`;
 
 /* ------------------------------------------------------------ barras horizontais simples */
 export function barrasHorizontais(alvo: HTMLElement, itens: { nome: string; valor: number; dica: string }[], fmt: (v: number) => string) {

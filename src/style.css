@@ -205,6 +205,21 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
 }
 .tabela--quadro td.n:last-child { color: var(--destaque); font-weight: 780; }
 .tabela--quadro .un { color: var(--tinta-2); font-size: 0.9rem; }
+/* régua de avanço (andamento) */
+.tabela--regua .un-m { display: block; font-weight: 400; font-size: 0.8rem; color: var(--tinta-2); }
+.tabela--regua td.n:nth-of-type(2) { color: var(--tinta-2); }
+.regua { display: grid; grid-template-columns: minmax(6rem, 1fr) auto; align-items: center; gap: 0.75rem; min-width: 10rem; }
+.regua__barra { position: relative; height: 10px; background: repeating-linear-gradient(45deg, var(--previsto-suave) 0 4px, transparent 4px 7px); outline: 1px solid var(--linha); }
+.regua__barra > span { position: absolute; inset: 0 auto 0 0; background: var(--executado); }
+.regua__pc small { display: none; font-family: var(--fonte); font-stretch: 100%; font-weight: 400; font-size: 0.8rem; color: var(--tinta-2); }
+.regua__pc { font-family: var(--titulo); font-stretch: 85%; font-weight: 780; font-size: 1.3rem; color: var(--destaque); font-variant-numeric: tabular-nums; }
+.curva__hoje { stroke: var(--tinta-2); stroke-width: 1; stroke-dasharray: 2 3; }
+@media (max-width: 560px) {
+  .regua { grid-template-columns: 1fr; gap: 0.25rem; min-width: 5rem; }
+  .tabela--regua th:nth-child(3), .tabela--regua td:nth-of-type(2) { display: none; }
+  .regua__pc small { display: block; }
+  .regua__pc { font-size: 1.05rem; }
+}
 .traco { display: block; margin: 0 0 0.35rem auto; width: 2.5rem; height: 0; border-top: 4px solid var(--executado); }
 .traco--tracejado { border-top-style: dashed; }
 
@@ -325,7 +340,7 @@ section[id] { scroll-margin-top: 5.5rem; }
 .rolagem > .tabela--quadro { min-width: 0; }
 .un-m { display: none; }
 @media (max-width: 560px) {
-  .tabela--quadro .un, .tabela--quadro thead th:nth-child(2) { display: none; }
+  .tabela--quadro .un, .tabela--quadro:not(.tabela--regua) thead th:nth-child(2) { display: none; }
   .un-m { display: block; font-weight: 400; font-size: 0.8rem; color: var(--tinta-2); }
   .tabela--quadro th, .tabela--quadro td { padding: 0.5rem 0.35rem; }
   .tabela--quadro td.n { font-size: 1.05rem; }

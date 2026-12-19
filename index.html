@@ -28,6 +28,7 @@
       <span class="topo__setor">Secretaria de Conservação e Serviços Públicos</span></span>
     </a>
     <nav class="topo__nav" aria-label="Seções">
+      <a href="#andamento">Andamento</a>
       <a href="#quantidades">Quantidades</a>
       <a href="#mapa">Mapa</a>
       <a href="#ano2">2027</a>
@@ -49,10 +50,24 @@
       <figure class="linha-esgoto" id="tubo"></figure>
     </section>
 
+    <section class="secao" id="andamento" aria-labelledby="and-titulo">
+      <div class="secao__cab">
+        <h2 id="and-titulo">Andamento da obra</h2>
+        <p class="secao__nota" id="and-nota"></p>
+      </div>
+      <div class="rolagem" tabindex="0" role="region" aria-label="Avanço por serviço"><table class="tabela tabela--quadro tabela--regua" id="regua"></table></div>
+      <h3>Previsto e executado, mês a mês</h3>
+      <p class="secao__texto" id="curva-texto"></p>
+      <figure class="grafico" id="grafico-curva"></figure>
+      <h3>Por bacia</h3>
+      <div class="rolagem" tabindex="0" role="region" aria-label="Executado por bacia"><table class="tabela" id="tabela-bacias-painel"></table></div>
+      <p class="aviso" id="and-aviso"></p>
+    </section>
+
     <section class="secao" id="quantidades" aria-labelledby="quant-titulo">
       <div class="secao__cab">
         <h2 id="quant-titulo">Quadro de quantidades</h2>
-        <p class="secao__nota">O que foi executado no primeiro ano e o que está previsto para 2027.</p>
+        <p class="secao__nota">O que foi executado no primeiro ano e o que está previsto para 2027, segundo as planilhas consolidadas da concessionária.</p>
       </div>
       <div class="rolagem" tabindex="0" role="region" aria-label="Quadro de quantidades"><table class="tabela tabela--quadro" id="quadro"></table></div>
     </section>
@@ -100,15 +115,6 @@
       <div class="rolagem" tabindex="0" role="region" aria-label="Tabela das bacias em 2027"><table class="tabela" id="tabela-bacias-2027"></table></div>
     </section>
 
-    <section class="secao" id="acompanhamento" aria-labelledby="acomp-titulo">
-      <div class="secao__cab">
-        <h2 id="acomp-titulo">Previsto e realizado em 2027</h2>
-        <p class="secao__nota">Rede coletora acumulada no ano.</p>
-      </div>
-      <figure class="grafico" id="grafico-acomp"></figure>
-      <p class="aviso" id="acomp-aviso"></p>
-    </section>
-
     <section class="secao" id="ruas" aria-labelledby="ruas-titulo">
       <div class="secao__cab">
         <h2 id="ruas-titulo">A rede passa na sua rua?</h2>
@@ -141,7 +147,9 @@
         <li><a href="/dados/ano1-execucao-por-logradouro.csv" download>Execução do primeiro ano, por logradouro (CSV)</a></li>
         <li><a href="/dados/2027-cronograma-por-bacia.csv" download>Cronograma de 2027, por bacia e mês (CSV)</a></li>
         <li><a href="/dados/2027-logradouros-previstos.csv" download>Logradouros previstos para 2027 (CSV)</a></li>
-        <li><a href="/dados/universalizacao.json" download>Todos os dados (JSON)</a></li>
+        <li><a href="/dados/painel.json" download>Andamento lido do painel da concessionária (JSON)</a></li>
+        <li><a href="/dados/painel-rede-mensal.csv" download>Rede prevista e executada, acumulada por mês, do painel (CSV)</a></li>
+        <li><a href="/dados/universalizacao.json" download>Todos os dados das planilhas (JSON)</a></li>
         <li><a href="/dados/bairros.geojson" download>Bairros com rede instalada (GeoJSON)</a></li>
         <li><a href="/dados/rede-esgoto-existente.geojson" download>Rede de esgoto existente antes da universalização, só o traçado (GeoJSON)</a></li>
         <li><a href="/dados/etes.geojson" download>Estações de tratamento de esgoto (GeoJSON)</a></li>

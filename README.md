@@ -20,7 +20,19 @@ sem custo no plano gratuito do Cloudflare Pages. Um banco (D1) só passa a fazer
 sentido se a página receber dados do público, como cadastro de e-mails para
 avisos, ou se a SECONSER quiser editar os dados por formulário.
 
-## Atualizar os dados
+## Andamento automático (painel da concessionária)
+
+A seção "Andamento da obra" e a linha de esgoto da abertura vêm do painel público
+(Power BI) da Águas de Niterói. `scripts/ler_painel.py` (só Python padrão) faz a
+mesma consulta que o navegador faz ao abrir o painel e grava
+`public/dados/painel.json` e `painel-rede-mensal.csv`. A rotina
+`.github/workflows/atualizar-painel.yml` roda todo dia às 9h30 (Brasília): se os
+números mudaram, passam na conferência do script e nos testes, ela grava na main e o
+Cloudflare publica. O painel não tem API documentada; se ele mudar, a rotina falha,
+o GitHub avisa e o site fica com os últimos dados. Para rodar na mão:
+`python3 -I scripts/ler_painel.py`, ou "Run workflow" na aba Actions.
+
+## Atualizar os dados das planilhas
 
 1. Copie as planilhas novas para `dados-fonte/` (mesmos nomes, ou ajuste o script).
 2. Para o realizado de 2027, preencha `realizado_2027` em `scripts/gerar_dados.py`

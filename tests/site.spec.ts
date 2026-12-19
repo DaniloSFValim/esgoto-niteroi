@@ -1,10 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+// O painel muda toda semana: os testes conferem a página contra o arquivo gravado, não contra números fixos.
+const painel = JSON.parse(readFileSync(new URL('../public/dados/painel.json', import.meta.url), 'utf8'));
+const br = (v: number, casas = 0) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }).format(v);
 
 test('mostra os números da concessionária', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rede de esgoto em Niterói');
-  await expect(page.locator('#tubo')).toHaveAttribute('aria-label', /41,4 km.*90,7 km/);
+  const kmFeito = `${br(painel.executado.rede_m / 1000, 1)} km`, kmProg = `${br(painel.previsto_programa.rede_m / 1000, 1)} km`;
+  await expect(page.locator('#tubo')).toHaveAttribute('aria-label', new RegExp(`${kmFeito}.*${kmProg}`));
   await expect(page.locator('#carimbo')).toContainText('SECONSER');
   await expect(page.locator('body')).not.toContainText(/of[íi]cio|anexo/i);
   await expect(page.locator('.rodape')).toContainText('Desenvolvido por Danilo Valim');
@@ -15,6 +21,28 @@ test('mostra os números da concessionária', async ({ page }) => {
   await expect(page.locator('#quadro')).toContainText('3.849');
   await expect(page.locator('#quadro')).toContainText('6.424');
   await expect(page.locator('#tabela-bacias-2027 tfoot')).toContainText('R$ 122,0 mi');
+});
+
+test('andamento mostra o painel da concessionária', async ({ page }) => {
+  await page.goto('/');
+  const regua = page.locator('#regua tbody tr');
+  await expect(regua).toHaveCount(4);
+  await expect(regua.first()).toContainText(br(painel.executado.rede_m));
+  await expect(regua.first()).toContainText(br(painel.previsto_programa.rede_m));
+  await expect(regua.first()).toContainText(`${br((painel.executado.rede_m / painel.previsto_programa.rede_m) * 100, 1)}%`);
+  await expect(page.locator('#and-nota a')).toHaveAttribute('href', painel.link);
+  await expect(page.locator('#grafico-curva > svg')).toHaveAttribute('aria-label', /Executado|executado/);
+  await expect(page.locator('#tabela-bacias-painel tbody tr')).toHaveCount(painel.por_bacia.length);
+  const totalBacias = painel.por_bacia.reduce((a: number, b: { rede_m: number }) => a + b.rede_m, 0);
+  await expect(page.locator('#tabela-bacias-painel tfoot')).toContainText(br(totalBacias));
+});
+
+test('sem o arquivo do painel, a página continua com as planilhas', async ({ page }) => {
+  await page.route('**/dados/painel.json', (r) => r.fulfill({ status: 404, body: '' }));
+  await page.goto('/');
+  await expect(page.locator('#tubo')).toHaveAttribute('aria-label', /41,4 km.*90,7 km/);
+  await expect(page.locator('#andamento')).toBeHidden();
+  await expect(page.locator('#quadro tbody tr').first()).toContainText('41.402');
 });
 
 test('busca de rua fica no endereço e o link abre filtrado', async ({ page }) => {

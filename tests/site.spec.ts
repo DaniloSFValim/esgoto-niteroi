@@ -23,7 +23,7 @@ test('início: números do painel, frase do andamento e 2027', async ({ page }) 
 });
 
 test('início: bacias mês a mês chegam ao total do painel', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#andamento');
   await expect(page.locator('#corrida li')).toHaveCount(painel.por_bacia.length);
   const faixa = page.locator('#mes');
   await faixa.fill(await faixa.getAttribute('max') ?? '0');
@@ -32,7 +32,7 @@ test('início: bacias mês a mês chegam ao total do painel', async ({ page }) =
 });
 
 test('início: busca da rua mostra a situação e leva ao mapa', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#rua');
   await page.getByLabel('Nome da rua').fill('mato grosso');
   await expect(page.locator('#achados li').first()).toContainText('Rua Mato Grosso');
   await expect(page.locator('#achados li').first()).toContainText('Rede instalada no primeiro ano');
@@ -40,6 +40,10 @@ test('início: busca da rua mostra a situação e leva ao mapa', async ({ page }
   await expect(page.locator('#legenda-mapa')).toContainText('Executado', { timeout: 20_000 });
   const ver = page.locator('#achados li').first().getByRole('button', { name: 'Ver no mapa' });
   await ver.click();
+  await expect(page.locator('#mapa')).toBeVisible();
+  await expect(page.locator('#rua')).toBeHidden();
+  await page.getByRole('button', { name: /Voltar à lista/ }).click();
+  await expect(page.locator('#rua')).toBeVisible();
   await expect(ver).toBeEnabled();
   await page.goto('/?rua=xyzxyz');
   await expect(page.locator('#busca-status')).toContainText('Nenhuma rua');
@@ -69,8 +73,23 @@ test('início: perto de mim resume a obra em volta', async ({ page, context }) =
   await expect(page.locator('.maplibregl-popup-content')).toContainText('500 m', { timeout: 15_000 });
 });
 
-test('2027: calendário por bacia leva à ficha da bacia no mapa', async ({ page }) => {
+test('início em partes: o menu mostra uma parte por vez e o Voltar funciona', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('#mapa')).toBeVisible();
+  await expect(page.locator('#andamento')).toBeHidden();
+  await page.locator('.topo__nav a[href="#andamento"]').click();
+  await expect(page.locator('#andamento')).toBeVisible();
+  await expect(page.locator('#mapa')).toBeHidden();
+  await expect(page.locator('.topo__nav a[href="#andamento"]')).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('#andamento .capa__legenda')).toContainText('Foto:');
+  await page.goBack();
+  await expect(page.locator('#mapa')).toBeVisible();
+  await page.goto('/?rua=mato+grosso');
+  await expect(page.locator('#rua')).toBeVisible();
+});
+
+test('2027: calendário por bacia leva à ficha da bacia no mapa', async ({ page }) => {
+  await page.goto('/#ano2027');
   await expect(page.locator('#legenda-mapa [data-km="executado"]')).toContainText('km', { timeout: 30000 });
   const linhas = page.locator('#bacias-2027 tbody tr');
   await expect(linhas).toHaveCount(6);
@@ -203,7 +222,11 @@ for (const [pagina, esquema] of [['/', 'light'], ['/', 'dark'], ['/numeros', 'li
     await page.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' });
     await page.goto(pagina === '/' ? '/?rua=mato+grosso' : pagina);
     await expect(page.locator(pagina === '/' ? '#achados li' : '#ranking-bairros li').first()).toBeVisible();
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.maplibregl-canvas').analyze();
-    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+    // no início, cada parte é conferida aberta (as outras ficam fora da tela)
+    for (const parte of pagina === '/' ? ['rua', 'mapa', 'andamento', 'ano2027'] : ['']) {
+      if (parte) { await page.evaluate((p) => { location.hash = p; }, parte); await expect(page.locator(`#${parte}`)).toBeVisible(); }
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.maplibregl-canvas').analyze();
+      expect(r.violations.map((v) => `${parte}: ${v.id}: ${v.nodes.map((n) => n.target).join(', ')}`)).toEqual([]);
+    }
   });
 }

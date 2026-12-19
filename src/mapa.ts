@@ -1,5 +1,6 @@
 import maplibregl, { type Map as Mapa } from 'maplibre-gl';
 import { esc, inteiro, km, metros, semAcento } from './formato';
+import { irParaParte } from './partes';
 import { chaveBacia, faixaMeses, periodo, resumirBacias, type Bacia2027 } from './bacias2027';
 
 type PropsBairro = { nome: string; regiao: string; rede_m: number; ligacoes: number; logradouros: number; centro: [number, number] };
@@ -56,6 +57,7 @@ export async function destacarRua(nome: string, bairro?: string | null, info?: {
   const todos = achadas.flatMap(pontos);
   const xs = todos.map((p) => p[0]), ys = todos.map((p) => p[1]);
   (mapa.getSource('rua-destaque') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: achadas });
+  irParaParte('mapa');
   tela.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   mapa.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 60, left: 40, right: 40, bottom: 170 }, maxZoom: 16.5, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2200 });
   // o cartão da rua vai junto para o mapa, com o caminho de volta à lista
@@ -238,6 +240,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
 
   // as listas ficam abaixo, longe do mapa: ao escolher um item, a página volta ao mapa
   const levarAoMapa = () => {
+    irParaParte('mapa');
     const r = tela.getBoundingClientRect();
     if (r.top < 0 || r.bottom > innerHeight) tela.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };

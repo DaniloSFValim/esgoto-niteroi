@@ -28,5 +28,8 @@
     "wrangler": "^4.176.0"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  }
 }

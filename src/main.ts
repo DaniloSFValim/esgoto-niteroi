@@ -89,7 +89,9 @@ function seletorRelatorio() {
     const aplicar = () => {
       const p = sel.value;
       link.href = p ? `/relatorio-${p}.pdf` : '/relatorio.pdf';
-      link.download = p ? `universalizacao-saneamento-niteroi-ultimos-${p.replace('m', '-meses').replace('1-meses', '1-mes')}.pdf` : 'universalizacao-saneamento-niteroi.pdf';
+      link.download = !p ? 'universalizacao-saneamento-niteroi.pdf'
+        : p === 'inicio' ? 'universalizacao-saneamento-niteroi-desde-o-inicio.pdf'
+        : `universalizacao-saneamento-niteroi-ultimos-${p.replace('m', '-meses').replace('1-meses', '1-mes')}.pdf`;
     };
     sel.addEventListener('change', aplicar);
     f.addEventListener('submit', (e) => e.preventDefault());

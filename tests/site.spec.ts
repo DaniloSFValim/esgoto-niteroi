@@ -41,6 +41,7 @@ test('início: busca da rua mostra a situação e leva ao mapa', async ({ page }
   const ver = page.locator('#achados li').first().getByRole('button', { name: 'Ver no mapa' });
   await ver.click();
   await expect(page.locator('#mapa')).toBeVisible();
+  await expect(page.locator('.rua-card')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#rua')).toBeHidden();
   await page.getByRole('button', { name: /Voltar à lista/ }).click();
   await expect(page.locator('#rua')).toBeVisible();

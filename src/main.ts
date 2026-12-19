@@ -81,7 +81,24 @@ function gravarEstado(e: Estado) {
   history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
 }
 
+// Relatório em PDF: o seletor só troca o arquivo do link (os PDFs são gerados todo dia junto com o painel).
+function seletorRelatorio() {
+  document.querySelectorAll<HTMLFormElement>('[data-relatorio]').forEach((f) => {
+    const sel = f.querySelector('select')!;
+    const link = f.querySelector<HTMLAnchorElement>('a.baixar-pdf')!;
+    const aplicar = () => {
+      const p = sel.value;
+      link.href = p ? `/relatorio-${p}.pdf` : '/relatorio.pdf';
+      link.download = p ? `universalizacao-saneamento-niteroi-ultimos-${p.replace('m', '-meses').replace('1-meses', '1-mes')}.pdf` : 'universalizacao-saneamento-niteroi.pdf';
+    };
+    sel.addEventListener('change', aplicar);
+    f.addEventListener('submit', (e) => e.preventDefault());
+    aplicar();
+  });
+}
+
 async function iniciar() {
+  seletorRelatorio();
   const [d, painel] = await Promise.all([
     fetch('/dados/universalizacao.json').then((r) => r.json() as Promise<Dados>),
     fetch('/dados/painel.json').then((r) => (r.ok ? (r.json() as Promise<Painel>) : null)).catch(() => null),

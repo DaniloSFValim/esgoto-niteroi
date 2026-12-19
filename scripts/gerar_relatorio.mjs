@@ -1,4 +1,5 @@
-// Gera public/relatorio.pdf: os números do site num documento para baixar, imprimir ou anexar.
+// Gera public/relatorio.pdf (completo) e public/relatorio-{1,3,6,12}m.pdf (evolução no período):
+// os números do site num documento para baixar, imprimir ou anexar.
 // Usa os mesmos arquivos da página (painel.json e universalizacao.json), então sai sempre igual ao site.
 // Uso: npm run relatorio   (roda também na rotina diária do painel)
 import { chromium } from '@playwright/test';
@@ -41,6 +42,73 @@ const pct = Math.round((ex.rede_m / prog.rede_m) * 100);
 const [anoFim, mesFim] = painel.fim_previsto.split('-');
 const r1 = d.ano1.resumo.TOTAL;
 
+
+// Evolução por período, a partir do histórico diário do painel (public/dados/historico-diario.csv,
+// gravado por scripts/ler_painel.py). Cada período termina na data da atualização do painel.
+const hist = readFileSync(new URL('../public/dados/historico-diario.csv', import.meta.url), 'utf8').trim().split('\n').slice(1)
+  .map((l) => { const [data, bacia, acum, lig, rec, eee] = l.split(','); return { data, bacia, acum: +acum, lig: +lig, rec: +rec, eee: +eee }; });
+const PERIODOS = [1, 3, 6, 12];
+const CONTRATO = 'Contrato de Concessão nº 09/97 (abastecimento de água e esgotamento sanitário): a concedente é a ION, Empresa de Infraestrutura e Obras de Niterói, que regula e fiscaliza a concessão. A divulgação destes dados é da Secretaria de Conservação e Serviços Públicos (SECONSER).';
+const iso = (dt) => dt.toISOString().slice(0, 10);
+const diaBr = (d) => d.split('-').reverse().join('/');
+const fimDados = new Date(painel.atualizado_em).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+const diasNoMes = (a, mm) => new Date(Date.UTC(a, mm, 0)).getUTCDate();
+const acumAte = (bacia, d) => { let v = 0; for (const x of hist) if (x.bacia === bacia && x.data <= d) v = x.acum; return v; };
+const somaEntre = (bacia, ini, fim, k) => hist.filter((x) => x.bacia === bacia && x.data >= ini && x.data <= fim).reduce((a, x) => a + x[k], 0);
+// Cronograma só tem o acumulado previsto no fim de cada mês: dentro do mês, proporcional aos dias.
+const prevAte = (d) => {
+  const [a, mm, dd] = d.split('-').map(Number);
+  const antes = mm === 1 ? `${a - 1}-12` : `${a}-${String(mm - 1).padStart(2, '0')}`;
+  const p0 = painel.mensal.find((x) => x.mes === antes)?.previsto_m ?? 0;
+  const p1 = painel.mensal.find((x) => x.mes === d.slice(0, 7))?.previsto_m ?? p0;
+  return p0 + (p1 - p0) * (dd / diasNoMes(a, mm));
+};
+const diaAntes = (d) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() - 1); return iso(t); };
+
+function evolucao(nMeses) {
+  const f = new Date(`${fimDados}T12:00:00Z`);
+  const i = new Date(f); i.setUTCMonth(i.getUTCMonth() - nMeses); i.setUTCDate(i.getUTCDate() + 1);
+  const ini = iso(i), fim = fimDados, antes = diaAntes(ini);
+  const conta = (bacia, de, ate) => ({
+    rede: acumAte(bacia, ate) - acumAte(bacia, diaAntes(de)), lig: somaEntre(bacia, de, ate, 'lig'),
+    rec: somaEntre(bacia, de, ate, 'rec'), eee: somaEntre(bacia, de, ate, 'eee'),
+  });
+  const tot = conta('Total', ini, fim);
+  const previsto = prevAte(fim) - prevAte(antes);
+  // meses do calendário dentro do período (o primeiro e o último podem ser parciais)
+  const linhas = [];
+  for (let c = new Date(Date.UTC(i.getUTCFullYear(), i.getUTCMonth(), 1)); iso(c) <= fim; c.setUTCMonth(c.getUTCMonth() + 1)) {
+    const a = c.getUTCFullYear(), mm = c.getUTCMonth() + 1;
+    const de = [iso(c), ini].sort().at(-1);
+    const ate = [`${a}-${String(mm).padStart(2, '0')}-${diasNoMes(a, mm)}`, fim].sort()[0];
+    const parcial = de.slice(8) !== '01' || Number(ate.slice(8)) !== diasNoMes(a, mm);
+    linhas.push({ rot: `${MESES_L[mm - 1]} de ${a}${parcial ? ` (${Number(de.slice(8))} a ${Number(ate.slice(8))})` : ''}`, ...conta('Total', de, ate), prev: prevAte(ate) - prevAte(diaAntes(de)) });
+  }
+  const tetoMes = Math.max(...linhas.map((l) => Math.max(l.rede, l.prev)), 1);
+  const bacias = painel.por_bacia.map((b) => ({ bacia: b.bacia, ...conta(b.bacia, ini, fim), acum: b.rede_m })).sort((a, b) => b.rede - a.rede);
+  const nome = nMeses === 1 ? 'Último mês' : `Últimos ${nMeses} meses`;
+  const rotulo = `${nome}: de ${diaBr(ini)} a ${diaBr(fim)}`;
+  return { ini, fim, rotulo, html: `
+<section>
+  <h2>${esc(rotulo)}</h2>
+  <p class="frase">No período foram instalados <strong>${km(tot.rede)}</strong> de rede coletora e feitas ${n(tot.lig)} ligações de imóveis. O cronograma da concessionária previa ${km(previsto)} de rede no mesmo período${previsto > 0 ? ` (${Math.round((tot.rede / previsto) * 100)}% do previsto)` : ''}.</p>
+  <div class="numeros">
+    <div><strong>${km(tot.rede)}</strong><span>rede coletora</span></div>
+    <div><strong>${n(tot.lig)}</strong><span>ligações de imóveis</span></div>
+    <div><strong>${km(tot.rec)}</strong><span>linha de recalque</span></div>
+    <div><strong>${n(tot.eee)}</strong><span>estações elevatórias</span></div>
+  </div>
+  <h3>Mês a mês</h3>
+  <table><thead><tr><th>Mês</th><th class="n">Rede</th><th class="n">Rede prevista</th><th class="barra-cab"><span class="leg leg--feito"></span>executado <span class="leg leg--prev"></span>previsto</th><th class="n">Ligações</th><th class="n">Recalque</th><th class="n">Elevatórias</th></tr></thead>
+  <tbody>${linhas.map((l) => `<tr><td>${esc(l.rot)}</td><td class="n">${m(l.rede)}</td><td class="n">${m(l.prev)}</td><td><div class="barras"><span class="b-prev" style="width:${((l.prev / tetoMes) * 100).toFixed(1)}%"></span><span class="b-feito" style="width:${((l.rede / tetoMes) * 100).toFixed(1)}%"></span></div></td><td class="n">${n(l.lig)}</td><td class="n">${m(l.rec)}</td><td class="n">${n(l.eee)}</td></tr>`).join('')}</tbody>
+  ${linhas.length > 1 ? `<tfoot><tr><td>Período</td><td class="n">${m(tot.rede)}</td><td class="n">${m(previsto)}</td><td></td><td class="n">${n(tot.lig)}</td><td class="n">${m(tot.rec)}</td><td class="n">${n(tot.eee)}</td></tr></tfoot>` : ''}</table>
+  <h3>Por bacia no período</h3>
+  <table><thead><tr><th>Bacia</th><th class="n">Rede no período</th><th class="n">Ligações</th><th class="n">Recalque</th><th class="n">Elevatórias</th><th class="n">Rede acumulada</th></tr></thead>
+  <tbody>${bacias.map((b) => `<tr><td>${esc(b.bacia)}</td><td class="n">${m(b.rede)}</td><td class="n">${n(b.lig)}</td><td class="n">${m(b.rec)}</td><td class="n">${n(b.eee)}</td><td class="n">${m(b.acum)}</td></tr>`).join('')}</tbody></table>
+  <p class="nota">Histórico diário do painel da concessionária, desde ${diaBr(hist[0].data)}; dias sem lançamento contam zero. A rede prevista vem do cronograma mensal e, dentro de cada mês, é proporcional aos dias.</p>
+</section>` };
+}
+
 const b64 = (rel) => readFileSync(new URL(`../node_modules/@fontsource-variable/${rel}`, import.meta.url)).toString('base64');
 const ps = b64('public-sans/files/public-sans-latin-wght-normal.woff2');
 const ar = b64('archivo/files/archivo-latin-wdth-normal.woff2');
@@ -49,7 +117,7 @@ const brasao = readFileSync(new URL('../public/brasao.png', import.meta.url)).to
 const itens1 = [...d.ano1.itens].sort((a, b) => (a.bacia ?? '').localeCompare(b.bacia ?? '', 'pt-BR') || a.logradouro.localeCompare(b.logradouro, 'pt-BR'));
 const ruas27 = d.ano2.logradouros.filter((l) => !l.possivel_repeticao_de).sort((a, b) => a.bacia.localeCompare(b.bacia, 'pt-BR') || a.logradouro.localeCompare(b.logradouro, 'pt-BR'));
 
-const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Universalização do saneamento em Niterói: relatório</title><style>
+const documento = (periodo) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Universalização do saneamento em Niterói: relatório</title><style>
 @font-face { font-family: 'PS'; src: url(data:font/woff2;base64,${ps}) format('woff2'); font-weight: 100 900; }
 @font-face { font-family: 'AR'; src: url(data:font/woff2;base64,${ar}) format('woff2'); font-stretch: 62% 125%; font-weight: 100 900; }
 @page { size: A4; margin: 16mm 14mm 18mm; }
@@ -84,6 +152,14 @@ tr { break-inside: avoid; }
 .quebra { break-before: page; }
 .colunas { columns: 2; column-gap: 8mm; }
 .colunas table { break-inside: auto; }
+.barras { position: relative; height: 3.4mm; min-width: 34mm; }
+.barras span { position: absolute; left: 0; display: block; }
+.b-prev { top: 0; height: 3.4mm; border: 1px dashed #143f78; }
+.b-feito { top: 0.8mm; height: 1.8mm; background: #1e4f9c; }
+.barra-cab { font-weight: 500; font-size: 7.5pt; white-space: nowrap; }
+.leg { display: inline-block; width: 4mm; height: 2mm; margin: 0 1mm 0 2mm; vertical-align: middle; }
+.leg--feito { background: #1e4f9c; } .leg--prev { border: 1px dashed #143f78; height: 2.6mm; }
+.contrato { margin-top: 8mm; padding-top: 2mm; border-top: 0.5px solid #d3dbe6; color: #4b5a70; font-size: 8pt; }
 </style></head><body>
 <header class="capa"><img src="data:image/png;base64,${brasao}" alt=""><div>
   <h1>Universalização do saneamento em Niterói</h1>
@@ -91,8 +167,9 @@ tr { break-inside: avoid; }
 </div></header>
 <p class="fonte">Dados enviados oficialmente pela Águas de Niterói (concessionária) à Prefeitura. Painel da concessionária atualizado em ${dataBr(painel.atualizado_em)}; planilhas de ${d.relatorio.gerado_em.split('-').reverse().join('/')}. Site: esgoto-niteroi.labdados.org</p>
 
-<section>
-  <h2>Andamento da obra</h2>
+${periodo ? periodo.html : ''}
+<section${periodo ? ' class="quebra"' : ''}>
+  <h2>Andamento da obra${periodo ? ' (acumulado)' : ''}</h2>
   <p class="frase"><strong>${km(ex.rede_m)}</strong> de rede coletora instalados, ${pct}% dos ${km(prog.rede_m, 0)} previstos até ${MESES_L[Number(mesFim) - 1]} de ${anoFim}.</p>
   <div class="numeros">
     <div><strong>${km(ex.rede_m)}</strong><span>rede coletora</span></div>
@@ -106,7 +183,7 @@ tr { break-inside: avoid; }
   <tfoot><tr><td>Total</td><td class="n">${m(painel.por_bacia.reduce((a, b) => a + b.rede_m, 0))}</td><td class="n">${n(painel.por_bacia.reduce((a, b) => a + b.ligacoes, 0))}</td><td class="n">${m(painel.por_bacia.reduce((a, b) => a + b.recalque_m, 0))}</td></tr></tfoot></table>
 </section>
 
-<section>
+${periodo ? '' : `<section>
   <h2>Primeiro ano, região por região</h2>
   <p class="nota">${esc(d.ano1.periodo)}. Total informado nas planilhas: ${m(r1.rede_m)} de rede, ${n(r1.ligacoes)} ligações, ${n(r1.elevatorias)} elevatórias e ${m(r1.recalque_m)} de recalque.</p>
   <table><thead><tr><th>Região</th><th>Bacia</th><th>Situação</th><th class="n">Rede</th><th class="n">Ligações</th><th class="n">Elevatórias</th></tr></thead>
@@ -137,16 +214,21 @@ tr { break-inside: avoid; }
   <div class="colunas"><table><thead><tr><th>Bacia</th><th>Logradouro</th></tr></thead>
   <tbody>${ruas27.map((l) => `<tr><td>${esc(l.bacia)}</td><td>${esc(l.logradouro)}</td></tr>`).join('')}</tbody></table></div>
   <p class="nota">Lista da concessionária, sem grafias repetidas. A divisão por tipo de logradouro (comunidade, particular ou público) ainda não foi enviada.</p>
-</section>
+</section>`}
+<p class="contrato">${CONTRATO}</p>
 </body></html>`;
 
 const navegador = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const pagina = await navegador.newPage();
-await pagina.setContent(html, { waitUntil: 'load' });
-await pagina.pdf({
-  path: new URL('../public/relatorio.pdf', import.meta.url).pathname, format: 'A4', printBackground: true, preferCSSPageSize: true,
-  displayHeaderFooter: true, headerTemplate: '<span></span>',
-  footerTemplate: `<div style="font:7pt sans-serif;color:#4b5a70;width:100%;padding:0 14mm;display:flex;justify-content:space-between"><span>Universalização do saneamento em Niterói · dados de ${dataBr(painel.atualizado_em)}</span><span>página <span class="pageNumber"></span> de <span class="totalPages"></span></span></div>`,
-});
+const rodape = (extra) => `<div style="font:7pt sans-serif;color:#4b5a70;width:100%;padding:0 14mm;display:flex;justify-content:space-between"><span>Universalização do saneamento em Niterói${extra} · dados de ${dataBr(painel.atualizado_em)}</span><span>página <span class="pageNumber"></span> de <span class="totalPages"></span></span></div>`;
+const saidas = [{ arq: 'relatorio.pdf', periodo: null }, ...PERIODOS.map((p) => ({ arq: `relatorio-${p}m.pdf`, periodo: evolucao(p), n: p }))];
+for (const { arq, periodo, n: p } of saidas) {
+  await pagina.setContent(documento(periodo), { waitUntil: 'load' });
+  await pagina.pdf({
+    path: new URL(`../public/${arq}`, import.meta.url).pathname, format: 'A4', printBackground: true, preferCSSPageSize: true,
+    displayHeaderFooter: true, headerTemplate: '<span></span>',
+    footerTemplate: rodape(p ? ` · ${p === 1 ? 'último mês' : `últimos ${p} meses`}` : ''),
+  });
+  console.log(`public/${arq} gerado`);
+}
 await navegador.close();
-console.log('public/relatorio.pdf gerado');

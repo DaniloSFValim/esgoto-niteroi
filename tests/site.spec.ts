@@ -20,9 +20,19 @@ test('início: números do painel, frase do andamento e 2027', async ({ page }) 
   await expect(page.locator('body')).not.toContainText(/of[íi]cio|anexo/i);
   await expect(page.locator('.rodape')).toContainText('Desenvolvido por Danilo Valim');
   await expect(page.locator('a.mais')).toHaveAttribute('href', '/numeros');
-  const pdf = await page.request.get('/relatorio.pdf');
-  expect(pdf.ok()).toBeTruthy();
-  expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF');
+  await expect(page.locator('.rodape')).toContainText('Contrato de Concessão nº 09/97');
+  await expect(page.locator('.rodape')).toContainText('ION, Empresa de Infraestrutura e Obras de Niterói');
+  for (const arq of ['relatorio.pdf', 'relatorio-1m.pdf', 'relatorio-3m.pdf', 'relatorio-6m.pdf', 'relatorio-12m.pdf']) {
+    const pdf = await page.request.get(`/${arq}`);
+    expect(pdf.ok(), arq).toBeTruthy();
+    expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF');
+  }
+  const csv = await page.request.get('/dados/historico-diario.csv');
+  expect((await csv.text()).startsWith('data,bacia,rede_acumulada_m')).toBeTruthy();
+  const rel = page.locator('[data-relatorio]');
+  await expect(rel.locator('a.baixar-pdf')).toHaveAttribute('href', '/relatorio.pdf');
+  await rel.locator('select').selectOption('3m');
+  await expect(rel.locator('a.baixar-pdf')).toHaveAttribute('href', '/relatorio-3m.pdf');
 });
 
 test('início: bacias mês a mês chegam ao total do painel', async ({ page }) => {
@@ -92,7 +102,7 @@ test('início em partes: o menu mostra uma parte por vez e o Voltar funciona', a
   for (const id of ['rua', 'mapa', 'ano2027', 'andamento']) {
     await page.evaluate((i) => { location.hash = i; }, id);
     await expect(page.locator(`#${id}`)).toBeVisible();
-    await expect.poll(() => page.evaluate((i) => document.documentElement.scrollHeight - document.getElementById(i)!.offsetHeight, id)).toBeLessThan(900);
+    await expect.poll(() => page.evaluate((i) => document.documentElement.scrollHeight - document.getElementById(i)!.offsetHeight, id)).toBeLessThan(1300);
   }
   await page.goto('/?rua=mato+grosso');
   await expect(page.locator('#rua')).toBeVisible();

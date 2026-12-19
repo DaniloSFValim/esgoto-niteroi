@@ -4,6 +4,10 @@ Usa a mesma consulta que o navegador faz para desenhar o painel publicado na web
 sem senha. Não há API documentada: se a concessionária mudar o painel, o script
 para com erro e o site continua com os últimos dados gravados.
 
+Também grava o histórico diário que o painel guarda (public/dados/historico-diario.csv,
+refeito inteiro a cada leitura) e uma cópia do painel.json a cada atualização da
+concessionária (historico/painel/AAAA-MM-DD.json), para os períodos do site e do PDF.
+
 Uso: python3 -I scripts/ler_painel.py   (só biblioteca padrão)
 """
 import gzip
@@ -15,6 +19,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 SAIDA = RAIZ / "public" / "dados"
+FOTOS = RAIZ / "historico" / "painel"
 
 CHAVE = "1ea1271d-d2c0-43c4-850b-4d11c8783f5f"  # chave pública do painel (aparece no link)
 API = "https://wabi-brazil-south-e-primary-api.analysis.windows.net/public/reports"
@@ -231,6 +236,35 @@ def limpa_bacia(b):
     return b.removeprefix("Bacia ").strip()
 
 
+def ler_historico():
+    """Série diária do painel desde o primeiro registro: rede acumulada e o que foi lançado em cada dia."""
+    medidas = [medida(E, "Executado Acumulado"), soma(E, "Ligações (und)"), medida(E, "Recalque Acumulado"), medida(E, "Medida EEE executada")]
+    dias = [nivel_data("Ano"), nivel_data("Mês"), nivel_data("Dia")]
+    linhas = [["Total", *x] for x in consulta(*dias, *medidas)] + consulta(coluna(E, "Bacia"), *dias, *medidas)
+    saida, ultimo = [], {}
+    for bacia, ano, mes, dia, acum, lig, rec, eee in linhas:
+        if not bacia or acum is None:
+            continue
+        bacia = limpa_bacia(bacia)
+        acum = round(num(acum), 1)
+        lig, rec, eee = (num(lig) or 0), (num(rec) or 0), (num(eee) or 0)
+        if acum == ultimo.get(bacia) and not (lig or rec or eee):
+            continue  # dia sem lançamento (o calendário do painel repete o acumulado)
+        ultimo[bacia] = acum
+        saida.append((f"{mes_iso(ano, mes)}-{int(dia):02d}", bacia, acum, int(lig), round(rec, 2), int(eee)))
+    saida.sort(key=lambda x: (x[0], x[1] != "Total", x[1]))
+    return saida
+
+
+def gravar_historico(linhas, novo):
+    total = [x for x in linhas if x[1] == "Total"]
+    if not total or abs(total[-1][2] - novo["executado"]["rede_m"]) > 1:
+        raise SystemExit(f"Histórico diário não fecha com o total do painel: {total[-1] if total else 'vazio'}")
+    texto = "data,bacia,rede_acumulada_m,ligacoes_no_dia,recalque_no_dia_m,elevatorias_no_dia\n"
+    texto += "".join(",".join(str(v) for v in x) + "\n" for x in linhas)
+    (SAIDA / "historico-diario.csv").write_text(texto)
+
+
 def conferir(novo, antigo):
     ex, pr = novo["executado"], novo["previsto_programa"]
     erros = []
@@ -254,6 +288,11 @@ def main():
     antigo = json.loads(destino.read_text()) if destino.exists() else None
     novo = ler()
     conferir(novo, antigo)
+    gravar_historico(ler_historico(), novo)
+    foto = FOTOS / f"{novo['atualizado_em'][:10]}.json"
+    if not foto.exists():  # uma cópia por atualização da concessionária: guarda o que o painel mostrava naquele dia
+        FOTOS.mkdir(parents=True, exist_ok=True)
+        foto.write_text(json.dumps({k: v for k, v in novo.items() if k != "lido_em"}, ensure_ascii=False, indent=1) + "\n")
     obra = json.dumps(ler_obra(), ensure_ascii=False, separators=(",", ":")) + "\n"
     arq_obra = SAIDA / "obra.geojson"
     obra_mudou = not arq_obra.exists() or arq_obra.read_text() != obra

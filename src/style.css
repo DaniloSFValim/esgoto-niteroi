@@ -665,3 +665,40 @@ section[id] { scroll-margin-top: 5.5rem; }
 .rua-card__voltar { justify-self: start; margin-top: 0.4rem; font: inherit; font-size: 0.9rem; font-weight: 650; border: 0; background: none; color: #143f78; padding: 0.2rem 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.18em; }
 .rua-card__fechar { position: absolute; top: 0.35rem; right: 0.4rem; width: 36px; height: 36px; font-size: 1.4rem; line-height: 1; border: 0; background: none; color: #4b5a70; cursor: pointer; border-radius: 4px; }
 .com-rua .perto { display: none; }
+
+/* ---------- 2027: faixa de meses (calendário na home e ficha da bacia no mapa) */
+.faixa { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; min-width: 0; }
+.faixa__mes { height: 1.15rem; border-radius: 2px; background: var(--previsto-suave); }
+.faixa__mes--obra { background: color-mix(in srgb, var(--previsto) calc(var(--forca) * 100%), transparent); }
+.faixa--rotulos .faixa__mes { height: auto; background: none; font-size: 0.72rem; font-weight: 600; text-align: center; color: var(--tinta-2, var(--tinta)); line-height: 1.4; }
+
+.calendario { max-width: 48rem; }
+.calendario table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.calendario th, .calendario td { padding: 0.45rem 0; text-align: left; vertical-align: middle; }
+.calendario thead th { font-size: 0.8rem; font-weight: 600; color: var(--tinta-2, var(--tinta)); border-bottom: 1px solid var(--linha-forte); }
+.calendario tbody tr { border-bottom: 1px solid var(--linha); }
+.calendario th:first-child { width: 9.5rem; padding-right: 1rem; }
+.calendario td.n, .calendario th.n { white-space: nowrap; width: 5.5rem; text-align: right; padding-left: 1rem; font-variant-numeric: tabular-nums; font-weight: 650; }
+.calendario__bacia {
+  font: inherit; font-weight: 650; color: var(--tinta); background: none; border: 0; padding: 0.2rem 0; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--linha); text-underline-offset: 0.25em;
+}
+.calendario__bacia:hover { text-decoration-color: currentColor; }
+.calendario__bacia:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.calendario__nota { margin: 0.75rem 0 0; font-size: 0.85rem; color: var(--tinta-2, var(--tinta)); }
+@media (max-width: 560px) {
+  .calendario th:first-child { width: 6.2rem; padding-right: 0.5rem; }
+  .calendario td.n, .calendario th.n { width: 4.6rem; padding-left: 0.5rem; }
+  .faixa { gap: 2px; }
+}
+
+.ficha { margin: 0.9rem 0 1.1rem; padding: 0.9rem 1rem; border: 1px solid var(--linha); border-left: 3px solid var(--previsto); background: rgb(10 35 71 / 0.35); }
+.ficha__titulo { margin: 0 0 0.6rem; font-family: var(--titulo); font-stretch: 85%; font-size: 1.25rem; font-weight: 750; line-height: 1.1; }
+.ficha__linhas { margin: 0; display: grid; gap: 0.65rem; }
+.ficha__linhas dt { font-size: 0.78rem; font-weight: 650; color: var(--tinta-2, var(--tinta)); }
+.ficha__linhas dd { margin: 0.1rem 0 0; line-height: 1.4; }
+.ficha__linhas dd strong { font-variant-numeric: tabular-nums; }
+.ficha .faixa--rotulos { margin-top: 0.45rem; }
+.ficha .faixa + .faixa { margin-top: 2px; }
+.ficha a { color: var(--tinta); text-underline-offset: 0.2em; }
+.ficha a:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }

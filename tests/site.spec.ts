@@ -69,6 +69,22 @@ test('início: perto de mim resume a obra em volta', async ({ page, context }) =
   await expect(page.locator('.maplibregl-popup-content')).toContainText('500 m', { timeout: 15_000 });
 });
 
+test('2027: calendário por bacia leva à ficha da bacia no mapa', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#legenda-mapa [data-km="executado"]')).toContainText('km', { timeout: 30000 });
+  const linhas = page.locator('#bacias-2027 tbody tr');
+  await expect(linhas).toHaveCount(6);
+  await expect(linhas.first()).toContainText('Barreto');
+  await expect(linhas.first()).toContainText('de janeiro a setembro');
+  await page.locator('#bacias-2027 [data-bacia="Toque Toque"]').click();
+  const ficha = page.locator('#ficha-bacia');
+  await expect(ficha).toBeVisible();
+  await expect(ficha).toContainText('Bacia Toque-Toque');
+  await expect(ficha).toContainText('de agosto a dezembro');
+  await expect(ficha.getByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', /lista=2027&bacia=Toque%20Toque/);
+  await expect(page).toHaveURL(/mapa=bacia/);
+});
+
 test('mapa: filtros combinados, comunidades e estado no link', async ({ page, isMobile }) => {
   await page.goto('/');
   const leg = page.locator('#legenda-mapa');

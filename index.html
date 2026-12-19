@@ -28,9 +28,9 @@
       <span class="topo__setor">Secretaria de Conservação e Serviços Públicos</span></span>
     </a>
     <nav class="topo__nav" aria-label="Seções">
+      <a href="#mapa">Mapa</a>
       <a href="#andamento">Andamento</a>
       <a href="#quantidades">Quantidades</a>
-      <a href="#mapa">Mapa</a>
       <a href="#ano2">2027</a>
       <a href="#ruas">Sua rua</a>
       <a href="#dados">Sobre os dados</a>
@@ -38,15 +38,16 @@
   </header>
 
   <main id="conteudo">
-    <section class="abertura" aria-labelledby="titulo">
+    <section class="abertura" id="mapa" aria-labelledby="titulo">
       <div class="abertura__texto">
         <h1 id="titulo">Rede de esgoto em Niterói</h1>
         <p class="abertura__lede">
-          Onde a Águas de Niterói já instalou rede coletora e onde ela chega em 2027,
-          rua por rua, com os números que a concessionária informou à Prefeitura.
+          Rua por rua, onde a Águas de Niterói já instalou rede coletora e por onde ela ainda vai passar.
         </p>
+        <div class="legenda" id="legenda-mapa"></div>
+        <dl class="carimbo" id="carimbo" aria-label="Origem dos dados"></dl>
       </div>
-      <dl class="carimbo" id="carimbo" aria-label="Origem dos dados"></dl>
+      <div class="abertura__mapa mapa__tela" id="mapa-tela" role="region" aria-label="Mapa do traçado da rede de esgoto"></div>
       <figure class="linha-esgoto" id="tubo"></figure>
     </section>
 
@@ -85,20 +86,20 @@
       <div id="fin-ano1"></div>
     </section>
 
-    <section class="secao secao--mapa" id="mapa" aria-labelledby="mapa-titulo">
+    <section class="secao" id="bairros" aria-labelledby="bairros-titulo">
       <div class="secao__cab">
-        <h2 id="mapa-titulo">Onde a rede chegou</h2>
-        <p class="secao__nota">Traçado do projeto da universalização, rua por rua, com o que já foi executado e o que está previsto, sobre a rede que já existia antes do programa e as estações que tratam o esgoto.</p>
+        <h2 id="bairros-titulo">Bairros e estações de tratamento</h2>
+        <p class="secao__nota">Metros de rede instalados no primeiro ano, por bairro, segundo as planilhas da concessionária. Escolha um bairro para vê-lo no mapa.</p>
       </div>
-      <div class="mapa">
-        <div class="mapa__tela" id="mapa-tela" role="region" aria-label="Mapa dos bairros com rede instalada"></div>
-        <aside class="mapa__lado">
-          <div class="legenda" id="legenda-mapa"></div>
+      <div class="bairros">
+        <div>
           <ol class="ranking" id="ranking-bairros" aria-label="Bairros por metros de rede instalada"></ol>
           <p class="secao__nota" id="fora-mapa"></p>
+        </div>
+        <div>
           <h3 class="mapa__subtitulo">Estações de tratamento</h3>
           <ul class="ranking ranking--etes" id="lista-etes" aria-label="Estações de tratamento de esgoto"></ul>
-        </aside>
+        </div>
       </div>
     </section>
 

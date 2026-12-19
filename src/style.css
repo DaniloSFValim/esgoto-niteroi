@@ -110,8 +110,9 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
 
 /* ------------------------------------------------------------ abertura: prancha milimetrada */
 .abertura {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem 3rem; align-items: end;
-  padding: 3.5rem var(--margem) 3rem;
+  display: grid; grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr); grid-template-rows: auto auto;
+  column-gap: 2.5rem; align-items: stretch;
+  padding: 2.5rem 0 2.5rem var(--margem);
   background-color: var(--papel);
   background-image:
     linear-gradient(var(--mm-forte) 1px, transparent 1px),
@@ -122,12 +123,17 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
   background-position: -1px -1px;
   border-bottom: 1px solid var(--linha);
 }
+.abertura__texto { display: flex; flex-direction: column; gap: 1.5rem; padding-bottom: 0.5rem; }
+.abertura__texto .carimbo { margin-top: auto; align-self: start; }
+/* o mapa é a peça principal: vai até a borda direita da tela */
+.abertura__mapa { min-height: min(84dvh, 860px); border: 1.5px solid var(--linha-forte); border-right: 0; background: var(--agua); }
+.abertura .linha-esgoto { grid-column: 1 / -1; padding-right: var(--margem); margin-top: 2rem; }
 .abertura h1 {
   font-family: var(--titulo); font-stretch: 78%; font-weight: 800;
-  font-size: clamp(2.6rem, 7.2vw, 5.4rem); line-height: 0.95; letter-spacing: -0.01em;
+  font-size: clamp(2.6rem, 5.2vw, 4.6rem); line-height: 0.95; letter-spacing: -0.01em;
   color: var(--destaque); max-width: 12ch;
 }
-.abertura__lede { font-size: 1.18rem; max-width: 52ch; margin: 1.25rem 0 0; color: var(--tinta-2); }
+.abertura__lede { font-size: 1.15rem; max-width: 40ch; margin: 0; color: var(--tinta-2); }
 
 /* carimbo (selo de prancha técnica) */
 .carimbo {
@@ -180,8 +186,15 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
 .tubo__escala span:first-child { transform: none; }
 .tubo__escala .tubo__unidade { transform: translateX(0.6rem); }
 .linha-esgoto figcaption { font-size: 0.88rem; color: var(--tinta-2); margin-top: 0.75rem; max-width: 72ch; }
-@media (max-width: 760px) {
-  .abertura { grid-template-columns: 1fr; }
+@media (max-width: 900px) {
+  .abertura { grid-template-columns: 1fr; padding: 2rem 0 2rem; }
+  .abertura__texto { padding: 0 var(--margem); display: contents; }
+  .abertura h1, .abertura__lede { padding: 0 var(--margem); }
+  .abertura__lede { margin: 1rem 0 1.25rem; }
+  .abertura__mapa { min-height: 58dvh; border-left: 0; order: 3; }
+  .abertura .legenda { order: 4; padding: 1rem var(--margem) 0; }
+  .abertura__texto .carimbo { order: 5; margin: 1.25rem var(--margem) 0; }
+  .abertura .linha-esgoto { order: 6; padding: 0 var(--margem); }
   .carimbo { justify-self: start; }
 }
 @media (max-width: 560px) {
@@ -257,9 +270,8 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
 .barras__linha:hover { background: var(--fundo); }
 
 /* ------------------------------------------------------------ mapa */
-.mapa { display: grid; grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); gap: 1.5rem; }
-.mapa__tela { min-height: 32rem; border: 1px solid var(--linha); background: var(--agua); }
-.mapa__lado { display: flex; flex-direction: column; gap: 1rem; }
+.bairros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 3rem; align-items: start; }
+
 .legenda { font-size: 0.9rem; }
 .legenda svg { display: block; }
 .ranking { list-style: none; margin: 0; padding: 0; font-size: 0.95rem; max-height: 22rem; overflow-y: auto; border-top: 1px solid var(--linha); }
@@ -334,8 +346,7 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
 .rodape p { margin: 0.25rem 0; }
 
 @media (max-width: 760px) {
-  .mapa { grid-template-columns: 1fr; }
-  .mapa__tela { min-height: 24rem; }
+  .bairros { grid-template-columns: 1fr; }
   .topo { position: static; }
   .campo input { min-width: 0; width: 100%; }
   .filtros .campo { flex: 1 1 100%; }

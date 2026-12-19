@@ -47,6 +47,13 @@ test('mapa: bairro da lista abre o resumo e leva às ruas do bairro', async ({ p
   await expect(page.locator('#filtro-bairro')).toBeHidden();
 });
 
+test('mapa: estações de tratamento na lista abrem o resumo', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#lista-etes li')).toHaveCount(9);
+  await page.locator('#lista-etes').getByRole('button', { name: /ETE Icaraí/ }).click();
+  await expect(page.locator('.maplibregl-popup-content')).toContainText('1.350 l/s');
+});
+
 test('troca o serviço do cronograma de 2027', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('radio', { name: 'Ligações' }).click();

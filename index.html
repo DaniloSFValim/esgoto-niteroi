@@ -73,7 +73,7 @@
     <section class="secao secao--mapa" id="mapa" aria-labelledby="mapa-titulo">
       <div class="secao__cab">
         <h2 id="mapa-titulo">Onde a rede chegou</h2>
-        <p class="secao__nota">Metros de rede coletora instalados no primeiro ano, pelo bairro informado pela concessionária.</p>
+        <p class="secao__nota">Metros de rede coletora instalados no primeiro ano, por bairro, sobre o traçado da rede que já existia antes do programa e as estações que tratam o esgoto coletado.</p>
       </div>
       <div class="mapa">
         <div class="mapa__tela" id="mapa-tela" role="region" aria-label="Mapa dos bairros com rede instalada"></div>
@@ -81,6 +81,8 @@
           <div class="legenda" id="legenda-mapa"></div>
           <ol class="ranking" id="ranking-bairros" aria-label="Bairros por metros de rede instalada"></ol>
           <p class="secao__nota" id="fora-mapa"></p>
+          <h3 class="mapa__subtitulo">Estações de tratamento</h3>
+          <ul class="ranking ranking--etes" id="lista-etes" aria-label="Estações de tratamento de esgoto"></ul>
         </aside>
       </div>
     </section>
@@ -141,6 +143,8 @@
         <li><a href="/dados/2027-logradouros-previstos.csv" download>Logradouros previstos para 2027 (CSV)</a></li>
         <li><a href="/dados/universalizacao.json" download>Todos os dados (JSON)</a></li>
         <li><a href="/dados/bairros.geojson" download>Bairros com rede instalada (GeoJSON)</a></li>
+        <li><a href="/dados/rede-esgoto-existente.geojson" download>Rede de esgoto existente antes da universalização, só o traçado (GeoJSON)</a></li>
+        <li><a href="/dados/etes.geojson" download>Estações de tratamento de esgoto (GeoJSON)</a></li>
       </ul>
     </section>
   </main>

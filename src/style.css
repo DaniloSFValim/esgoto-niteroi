@@ -2,34 +2,36 @@
 @import '@fontsource-variable/archivo/wdth.css';
 @import 'maplibre-gl/dist/maplibre-gl.css';
 
-/* Identidade: prancha de projeto de saneamento da Prefeitura.
-   Um só tom de acento (petróleo); o previsto é o mesmo tom, tracejado ou hachurado,
-   como num desenho técnico. Títulos em Archivo estreito; texto em Public Sans. */
+/* Identidade: planta de projeto (cianotipia). A abertura e o mapa são a planta azul, com a obra
+   executada em amarelo de sinalização e o previsto em branco tracejado. O resto da página usa
+   um só azul; o previsto é o mesmo azul, tracejado ou hachurado. Archivo estreito + Public Sans. */
 :root {
   color-scheme: light;
   --papel: #ffffff;
-  --fundo: #f3f6f5;
-  --tinta: #142826;
-  --tinta-2: #4a5d5b;
-  --linha: #cfdad8;
-  --linha-forte: #142826;
-  --mm: rgb(13 59 58 / 0.045);
-  --mm-forte: rgb(13 59 58 / 0.085);
-  --petroleo: #0d3b3a;
-  --executado: #008f84;     /* validado com --mode light contra #ffffff */
-  --executado-suave: #dcefec;
-  --previsto: #008f84;      /* mesmo tom: a diferença é tracejado/hachura */
-  --previsto-suave: #e3f2f0;
-  --foco: #1d4ed8;
-  --destaque: #0d3b3a;
+  --fundo: #eef2f8;
+  --tinta: #0f1e33;
+  --tinta-2: #4b5a70;
+  --linha: #d3dbe6;
+  --linha-forte: #0f1e33;
+  --mm: rgb(18 56 107 / 0.045);
+  --mm-forte: rgb(18 56 107 / 0.085);
+  --petroleo: #143f78;
+  --executado: #1e4f9c;     /* 7,9:1 contra #ffffff */
+  --executado-suave: #e1e9f6;
+  --previsto: #1e4f9c;      /* mesmo tom: a diferença é tracejado/hachura */
+  --previsto-suave: #e6edf8;
+  --foco: #b45309;
+  --destaque: #143f78;
   --sobre-destaque: #ffffff;
-  --agua: #e3ecee;
-  --bairro: #fbfcfc;
-  --bairro-sem: #e6ebea;
-  --bairro-linha: #b7c6c4;
-  --rede-existente: #8a9e9b;
-  --petroleo-ete: #0d3b3a;
-  --sombra: rgb(13 59 58 / 0.16);
+  --agua: #e3ebf5;
+  --bairro: #fbfcfe;
+  --bairro-sem: #e6ebf2;
+  --bairro-linha: #b6c3d6;
+  --rede-existente: #8796ad;
+  --petroleo-ete: #143f78;
+  --sinal: #ffd23f;         /* amarelo de sinalização: só sobre a planta azul (7,2:1) */
+  --planta: #143f78;
+  --sombra: rgb(15 30 51 / 0.16);
   --fonte: 'Public Sans Variable', system-ui, sans-serif;
   --titulo: 'Archivo Variable', 'Arial Narrow', system-ui, sans-serif;
   --largura: 72rem;
@@ -42,35 +44,33 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Modo escuro: passos próprios, validados contra #122221 (não é inversão automática) */
+/* Modo escuro: passos próprios, validados contra #0d1a2e (não é inversão automática) */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --papel: #122221;
-    --fundo: #0e1b1a;
-    --tinta: #e4eeed;
-    --tinta-2: #a6bab8;
-    --linha: #2b4341;
-    --linha-forte: #c9d9d7;
-    --mm: rgb(160 220 212 / 0.04);
-    --mm-forte: rgb(160 220 212 / 0.075);
-    --executado: #27ab9e;
-    --executado-suave: #17403c;
-    --previsto: #27ab9e;
-    --previsto-suave: #15302e;
-    --foco: #8ab4ff;
-    --destaque: #8fdcd3;
-    --sobre-destaque: #0e1b1a;
-    --agua: #0b1716;
-    --bairro: #1f3533;
-    --bairro-sem: #172a28;
-    --bairro-linha: #3b5552;
-    --rede-existente: #5b7774;
-    --petroleo-ete: #d8efec;
+    --papel: #0d1a2e;
+    --fundo: #0a1424;
+    --tinta: #e6edf7;
+    --tinta-2: #a9b7cc;
+    --linha: #24385a;
+    --linha-forte: #c9d6ea;
+    --mm: rgb(160 190 240 / 0.04);
+    --mm-forte: rgb(160 190 240 / 0.075);
+    --executado: #7fb0ff;
+    --executado-suave: #1a2f52;
+    --previsto: #7fb0ff;
+    --previsto-suave: #15274a;
+    --foco: #ffd23f;
+    --destaque: #b9d3ff;
+    --sobre-destaque: #0d1a2e;
+    --agua: #08111f;
+    --bairro: #18294a;
+    --bairro-sem: #12213b;
+    --bairro-linha: #34507e;
+    --rede-existente: #5c7398;
+    --petroleo-ete: #e6edf7;
     --sombra: rgb(0 0 0 / 0.5);
   }
-  .maplibregl-popup-content { background: var(--papel); color: var(--tinta); }
-  .maplibregl-popup-tip { border-top-color: var(--papel) !important; border-bottom-color: var(--papel) !important; }
   .maplibregl-ctrl-group { background: var(--papel); }
   .maplibregl-ctrl-group button span { filter: invert(1); }
   .maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib.maplibregl-compact { background: var(--papel) !important; color: var(--tinta) !important; }
@@ -78,6 +78,41 @@
   .maplibregl-ctrl-attrib-button { filter: invert(1); }
   .topo__marca img, .rodape img { filter: drop-shadow(0 0 0.5px #fff); }
 }
+
+/* A planta azul: a abertura troca os próprios tokens; tudo dentro dela (título, legenda,
+   carimbo, linha de esgoto e o mapa, que lê as cores daqui) segue sozinho. */
+.abertura {
+  --papel: var(--planta);
+  --tinta: #ffffff;
+  --tinta-2: #c6d2e6;
+  --linha: rgb(255 255 255 / 0.28);
+  --linha-forte: #ffffff;
+  --mm: rgb(255 255 255 / 0.05);
+  --mm-forte: rgb(255 255 255 / 0.11);
+  --destaque: #ffffff;
+  --executado: var(--sinal);
+  --previsto: #ffffff;
+  --previsto-suave: rgb(255 255 255 / 0.14);
+  --foco: var(--sinal);
+  --agua: #0e3263;
+  --bairro: #1c4c8a;
+  --bairro-sem: #174379;
+  --bairro-linha: rgb(255 255 255 / 0.22);
+  --rede-existente: rgb(198 210 230 / 0.32);
+  --petroleo-ete: #ffffff;
+  color: var(--tinta);
+}
+/* popup e controles do mapa voltam ao papel branco */
+.maplibregl-popup {
+  --papel: #ffffff; --tinta: #0f1e33; --tinta-2: #4b5a70; --destaque: #143f78; --sobre-destaque: #ffffff; --foco: #b45309;
+  color: var(--tinta);
+}
+.maplibregl-popup-content { background: #ffffff; color: #0f1e33; }
+.abertura .maplibregl-ctrl-group { background: #ffffff; }
+.abertura .maplibregl-ctrl-group button span { filter: none; }
+.abertura .maplibregl-ctrl-attrib, .abertura .maplibregl-ctrl-attrib.maplibregl-compact { background: rgb(255 255 255 / 0.9) !important; color: #0f1e33 !important; }
+.abertura .maplibregl-ctrl-attrib-inner, .abertura .maplibregl-ctrl-attrib a { color: #0f1e33 !important; }
+.abertura .maplibregl-ctrl-attrib-button { filter: none; }
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }

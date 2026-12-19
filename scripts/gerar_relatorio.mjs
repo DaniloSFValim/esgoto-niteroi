@@ -3,7 +3,7 @@
 // Usa os mesmos arquivos da página (painel.json e universalizacao.json), então sai sempre igual ao site.
 // Uso: npm run relatorio   (roda também na rotina diária do painel)
 import { chromium } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const ler = (rel) => JSON.parse(readFileSync(new URL(`../public/dados/${rel}`, import.meta.url)));
 const painel = ler('painel.json');
@@ -119,7 +119,7 @@ const brasao = readFileSync(new URL('../public/brasao.png', import.meta.url)).to
 const itens1 = [...d.ano1.itens].sort((a, b) => (a.bacia ?? '').localeCompare(b.bacia ?? '', 'pt-BR') || a.logradouro.localeCompare(b.logradouro, 'pt-BR'));
 const ruas27 = d.ano2.logradouros.filter((l) => !l.possivel_repeticao_de).sort((a, b) => a.bacia.localeCompare(b.bacia, 'pt-BR') || a.logradouro.localeCompare(b.logradouro, 'pt-BR'));
 
-const documento = (periodo) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Universalização do saneamento em Niterói: relatório</title><style>
+const documento = (periodo, completo) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Universalização do saneamento em Niterói: relatório</title><style>
 @font-face { font-family: 'PS'; src: url(data:font/woff2;base64,${ps}) format('woff2'); font-weight: 100 900; }
 @font-face { font-family: 'AR'; src: url(data:font/woff2;base64,${ar}) format('woff2'); font-stretch: 62% 125%; font-weight: 100 900; }
 @page { size: A4; margin: 16mm 14mm 18mm; }
@@ -185,7 +185,7 @@ ${periodo ? periodo.html : ''}
   <tfoot><tr><td>Total</td><td class="n">${m(painel.por_bacia.reduce((a, b) => a + b.rede_m, 0))}</td><td class="n">${n(painel.por_bacia.reduce((a, b) => a + b.ligacoes, 0))}</td><td class="n">${m(painel.por_bacia.reduce((a, b) => a + b.recalque_m, 0))}</td></tr></tfoot></table>
 </section>
 
-${periodo ? '' : `<section>
+${!completo ? '' : `<section>
   <h2>Primeiro ano, região por região</h2>
   <p class="nota">${esc(d.ano1.periodo)}. Total informado nas planilhas: ${m(r1.rede_m)} de rede, ${n(r1.ligacoes)} ligações, ${n(r1.elevatorias)} elevatórias e ${m(r1.recalque_m)} de recalque.</p>
   <table><thead><tr><th>Região</th><th>Bacia</th><th>Situação</th><th class="n">Rede</th><th class="n">Ligações</th><th class="n">Elevatórias</th></tr></thead>
@@ -223,14 +223,25 @@ ${periodo ? '' : `<section>
 const navegador = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const pagina = await navegador.newPage();
 const rodape = (extra) => `<div style="font:7pt sans-serif;color:#4b5a70;width:100%;padding:0 14mm;display:flex;justify-content:space-between"><span>Universalização do saneamento em Niterói${extra} · dados de ${dataBr(painel.atualizado_em)}</span><span>página <span class="pageNumber"></span> de <span class="totalPages"></span></span></div>`;
-const saidas = [{ arq: 'relatorio.pdf', periodo: null }, ...PERIODOS.map((p) => ({ arq: p === 'inicio' ? 'relatorio-inicio.pdf' : `relatorio-${p}m.pdf`, periodo: evolucao(p), n: p }))];
-for (const { arq, periodo, n: p } of saidas) {
-  await pagina.setContent(documento(periodo), { waitUntil: 'load' });
-  await pagina.pdf({
-    path: new URL(`../public/${arq}`, import.meta.url).pathname, format: 'A4', printBackground: true, preferCSSPageSize: true,
+// Dois tipos (completo = evolução do período + todas as informações; evolucao = só o período) × cinco períodos.
+// relatorio.pdf (link antigo) = completo desde o início.
+const sufixo = (p) => (p === 'inicio' ? 'inicio' : `${p}m`);
+const saidas = PERIODOS.flatMap((p) => {
+  const periodo = evolucao(p);
+  return [
+    { arq: [`relatorio-completo-${sufixo(p)}.pdf`, ...(p === 'inicio' ? ['relatorio.pdf'] : [])], periodo, completo: true, n: p },
+    { arq: [`relatorio-${sufixo(p)}.pdf`], periodo, completo: false, n: p },
+  ];
+});
+for (const { arq, periodo, completo, n: p } of saidas) {
+  await pagina.setContent(documento(periodo, completo), { waitUntil: 'load' });
+  const nomeP = p === 'inicio' ? 'desde o início' : p === 1 ? 'último mês' : `últimos ${p} meses`;
+  const buf = await pagina.pdf({
+    format: 'A4', printBackground: true, preferCSSPageSize: true,
     displayHeaderFooter: true, headerTemplate: '<span></span>',
-    footerTemplate: rodape(p ? ` · ${p === 'inicio' ? 'desde o início' : p === 1 ? 'último mês' : `últimos ${p} meses`}` : ''),
+    footerTemplate: rodape(` · ${completo ? 'relatório completo' : 'evolução'}, ${nomeP}`),
   });
-  console.log(`public/${arq} gerado`);
+  for (const a of arq) writeFileSync(new URL(`../public/${a}`, import.meta.url), buf);
+  console.log(`${arq.join(', ')} gerado`);
 }
 await navegador.close();

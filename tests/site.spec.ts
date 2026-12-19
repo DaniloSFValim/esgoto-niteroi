@@ -69,21 +69,41 @@ test('início: perto de mim resume a obra em volta', async ({ page, context }) =
   await expect(page.locator('.maplibregl-popup-content')).toContainText('500 m', { timeout: 15_000 });
 });
 
-test('mapa: filtro por bacia e camada de comunidades', async ({ page }) => {
+test('mapa: filtros combinados, comunidades e estado no link', async ({ page, isMobile }) => {
   await page.goto('/');
-  const exec = page.locator('#legenda-mapa [data-km="executado"]');
+  const leg = page.locator('#legenda-mapa');
+  const exec = leg.locator('[data-km="executado"]');
   await expect(exec).toHaveText(/km/, { timeout: 20_000 });
+  await expect(leg.locator('#medido')).toContainText('Medido na obra');
   const total = await exec.textContent();
-  await page.getByLabel('Ir para bacia, bairro ou comunidade').selectOption('bacia:Sapê');
-  await expect(exec).not.toHaveText(total!);
-  await page.getByRole('switch', { name: /Comunidades/ }).check();
-  await expect(page.getByRole('switch', { name: /Comunidades/ })).toBeChecked();
-  await expect(page.locator('.situacao input')).toHaveCount(0);
+  if (isMobile) {
+    await page.getByRole('button', { name: /^Filtros do mapa/ }).click();
+    await expect(page.locator('.abertura')).toHaveClass(/filtros-abertos/);
+  }
   const ir = page.getByLabel('Ir para bacia, bairro ou comunidade');
+  await ir.selectOption('bacia:Sapê');
+  await expect(exec).not.toHaveText(total!);
+  await expect(page).toHaveURL(/mapa=bacia%3ASap/);
+  // situação liga e desliga pela própria legenda
+  const prev = leg.locator('button.sit[data-sit="previsto"]');
+  await prev.click();
+  await expect(prev).toHaveAttribute('aria-pressed', 'false');
+  await expect(page).toHaveURL(/sit=executado%2Candamento/);
+  // só a obra em comunidades: liga a camada e lista as comunidades com km
+  // na folha do celular a rolagem é da própria folha
+  await leg.locator('[data-so-com]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await leg.getByRole('button', { name: 'Só a obra em comunidades' }).click();
+  await expect(leg.getByRole('button', { name: 'Comunidades', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/com=1/);
+  await expect(leg.locator('#onde-km')).toContainText('em comunidades da bacia Sapê');
+  await expect(leg.locator('#com-ranking li').first()).toBeVisible();
   await ir.selectOption('bairro:Icaraí');
-  await expect(ir.locator('option[value^="comunidade:"]').first()).toBeAttached();
   await ir.selectOption('comunidade:Morro do Estado');
-  await expect(page.getByRole('switch', { name: /Comunidades/ })).toBeChecked();
+  await expect(leg.locator('#onde-km')).toContainText('Morro do Estado');
+  // o link guarda o estado
+  await page.reload();
+  await expect(page.getByLabel('Ir para bacia, bairro ou comunidade')).toHaveValue('comunidade:Morro do Estado', { timeout: 20_000 });
+  await expect(page.locator('#legenda-mapa button.sit[data-sit="previsto"]')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('números: quadro de quantidades e 2027', async ({ page }) => {

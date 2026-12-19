@@ -247,7 +247,7 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
   .tubo__rotulos { grid-template-columns: 1fr; gap: 0.75rem; }
   .tubo__rotulo, .tubo__rotulo--previsto { padding: 0 0 0 0.75rem; border-left: 6px solid var(--executado); }
   .tubo__rotulo--previsto { border-left-style: dashed; }
-  .carimbo { grid-template-columns: 1fr 1fr; width: 100%; }
+  .carimbo { grid-template-columns: 1fr 1fr; width: auto; justify-self: stretch; min-width: 0; }
 }
 
 /* ------------------------------------------------------------ seções */
@@ -588,23 +588,65 @@ section[id] { scroll-margin-top: 5.5rem; }
 }
 .bacia-filtro select:hover { border-color: var(--tinta); }
 .bacia-filtro option { color: #0f1e33; background: #fff; }
-.situacao li { display: grid; grid-template-columns: 28px 1fr auto; gap: 0.6rem; align-items: center; }
-.situacao strong { color: var(--tinta); font-variant-numeric: tabular-nums; }
-.extras li, .situacao li { width: 100%; }
-.extras li { display: block; }
-.extras label { width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 0.6rem; align-items: center; cursor: pointer; min-height: 40px; }
-.extras input[role='switch'] {
-  appearance: none; margin: 0; width: 40px; height: 24px; border-radius: 12px; position: relative; cursor: pointer;
-  background: color-mix(in srgb, var(--tinta) 22%, transparent); border: 1px solid color-mix(in srgb, var(--tinta) 55%, transparent);
+/* situação: a própria linha da legenda liga e desliga; desligada fica apagada */
+.situacao li, .extras li { display: block; width: 100%; }
+.legenda button.sit, .legenda button.chave {
+  width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 0.6rem; align-items: center; min-height: 38px;
+  font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0.15rem 0; cursor: pointer; border-radius: 4px;
+  transition: opacity 0.2s;
+}
+.legenda button.sit strong { color: var(--tinta); font-variant-numeric: tabular-nums; }
+.legenda button.sit[aria-pressed='false'] { opacity: 0.4; }
+.legenda button.sit[aria-pressed='false'] span { text-decoration: line-through; }
+.legenda button.sit:hover span, .legenda button.chave:hover span { color: var(--tinta); }
+.legenda button.sit:focus-visible, .legenda button.chave:focus-visible { outline: 2px solid var(--executado); outline-offset: 3px; }
+/* chave: interruptor desenhado no próprio botão (funciona igual no Safari) */
+.legenda button.chave::after {
+  content: ''; width: 40px; height: 24px; border-radius: 12px; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--tinta) 55%, transparent);
+  background: radial-gradient(circle 9px at 12px 50%, var(--tinta) 98%, transparent) color-mix(in srgb, var(--tinta) 18%, transparent);
   transition: background 0.2s, border-color 0.2s;
 }
-.extras input[role='switch']::after {
-  content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
-  background: var(--tinta); transition: transform 0.2s;
+.legenda button.chave[aria-pressed='true']::after {
+  border-color: var(--executado);
+  background: radial-gradient(circle 9px at 28px 50%, #0f1e33 98%, transparent) var(--executado);
 }
-.extras input[role='switch']:checked { background: var(--executado); border-color: var(--executado); }
-.extras input[role='switch']:checked::after { transform: translateX(16px); background: #0f1e33; }
-.extras input[role='switch']:focus-visible { outline: 2px solid var(--executado); outline-offset: 3px; }
+.legenda__medido { margin: 0.4rem 0 0; }
+.legenda__medido:empty { display: none; }
+.com-ranking { list-style: none; margin: 0.5rem 0 0; padding: 0 0 0 0.75rem; border-left: 2px solid var(--executado); display: grid; gap: 0.1rem; }
+.com-ranking button { width: 100%; display: flex; justify-content: space-between; gap: 0.75rem; font: inherit; font-size: 0.85rem; color: var(--tinta-2); background: none; border: 0; padding: 0.3rem 0; text-align: left; cursor: pointer; }
+.com-ranking button span:last-child { color: var(--tinta); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.com-ranking button:hover span:first-child { color: var(--tinta); text-decoration: underline; }
+.com-ranking small { color: var(--tinta-2); font-size: 0.8em; }
+.com-ranking__mais { font-size: 0.85rem; color: var(--tinta-2); padding: 0.3rem 0; }
+
+/* botão "Filtros" sobre o mapa e folha de filtros: só no celular */
+.filtros-botao, .legenda__folha-cab { display: none; }
+@media (max-width: 900px) {
+  .filtros-botao {
+    position: absolute; right: 12px; bottom: 34px; z-index: 2; display: inline-flex; align-items: center; gap: 0.45rem;
+    font: inherit; font-size: 0.95rem; font-weight: 700; padding: 0.6rem 1rem; border-radius: 999px; cursor: pointer;
+    border: 1.5px solid #ffffff; background: var(--planta); color: #ffffff; box-shadow: 0 4px 14px rgb(4 18 40 / 0.45);
+  }
+  .filtros-botao:active { transform: translateY(1px); }
+  .filtros-botao:focus-visible { outline: 3px solid var(--sinal); outline-offset: 2px; }
+  .filtros-botao__n { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; border-radius: 999px; background: var(--sinal); color: #0f1e33; font-size: 0.8rem; }
+  .com-rua .filtros-botao { display: none; }
+  .filtros-abertos .legenda {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; max-height: 58dvh; overflow: auto; overscroll-behavior: contain;
+    box-sizing: border-box; width: 100%; background: var(--planta); padding: 0 1.25rem 1.25rem !important; border-top: 2px solid var(--sinal);
+    border-radius: 14px 14px 0 0; box-shadow: 0 -10px 30px rgb(4 18 40 / 0.5);
+  }
+  .filtros-abertos .legenda__folha-cab {
+    display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1;
+    background: var(--planta); padding: 0.75rem 0 0.6rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--linha);
+  }
+  .legenda__fechar { font: inherit; font-weight: 700; color: #0f1e33; background: var(--sinal); border: 0; border-radius: 999px; padding: 0.5rem 0.9rem; min-height: 40px; cursor: pointer; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 900px) {
+  .filtros-abertos .legenda { animation: folha-sobe 0.28s ease-out; }
+}
+@keyframes folha-sobe { from { transform: translateY(40%); opacity: 0.6; } }
 
 /* cartão da rua sobre o mapa */
 .rua-card {

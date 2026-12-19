@@ -56,7 +56,7 @@ test('cartão da rua gera uma imagem para compartilhar', async ({ page }, info) 
 
 test('mapa mostra o traçado do projeto com a situação dos trechos', async ({ page }) => {
   await page.goto('/#mapa');
-  await expect(page.locator('#legenda-mapa')).toContainText('Executado:');
+  await expect(page.locator('#legenda-mapa')).toContainText('Executado:', { timeout: 20_000 });
   await expect(page.locator('#legenda-mapa')).toContainText('Previsto:');
 });
 

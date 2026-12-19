@@ -537,13 +537,14 @@ function buscaRapida(d: Dados) {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!b) return;
     if (b.classList.contains('partilhar')) return gerarCartao(b, d);
+    irParaParte('mapa'); // a parte do mapa abre já; o mapa termina de carregar em seguida
     const m = await import('./mapa');
     const li = b.closest('li')!;
     const ok = await m.destacarRua(b.dataset.nome!, b.dataset.dica || null, {
       selo: li.querySelector('.achado__selo')?.textContent ?? '', texto: li.querySelector('.achado__texto')?.textContent ?? '',
       voltar: () => { irParaParte('rua'); li.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); b.focus({ preventScroll: true }); },
     });
-    if (!ok) { b.textContent = 'Fora do mapa de ruas'; b.disabled = true; }
+    if (!ok) { irParaParte('rua'); b.textContent = 'Fora do mapa de ruas'; b.disabled = true; }
   });
   campo.value = new URLSearchParams(location.search).get('rua') ?? '';
   campo.addEventListener('input', render);

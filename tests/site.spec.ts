@@ -20,6 +20,9 @@ test('início: números do painel, frase do andamento e 2027', async ({ page }) 
   await expect(page.locator('body')).not.toContainText(/of[íi]cio|anexo/i);
   await expect(page.locator('.rodape')).toContainText('Desenvolvido por Danilo Valim');
   await expect(page.locator('a.mais')).toHaveAttribute('href', '/numeros');
+  const pdf = await page.request.get('/relatorio.pdf');
+  expect(pdf.ok()).toBeTruthy();
+  expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF');
 });
 
 test('início: bacias mês a mês chegam ao total do painel', async ({ page }) => {
@@ -41,6 +44,7 @@ test('início: busca da rua mostra a situação e leva ao mapa', async ({ page }
   const ver = page.locator('#achados li').first().getByRole('button', { name: 'Ver no mapa' });
   await ver.click();
   await expect(page.locator('#mapa')).toBeVisible();
+  await expect(page.locator('.rua-card')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#rua')).toBeHidden();
   await page.getByRole('button', { name: /Voltar à lista/ }).click();
   await expect(page.locator('#rua')).toBeVisible();
@@ -84,6 +88,12 @@ test('início em partes: o menu mostra uma parte por vez e o Voltar funciona', a
   await expect(page.locator('#andamento .capa__legenda')).toContainText('Foto:');
   await page.goBack();
   await expect(page.locator('#mapa')).toBeVisible();
+  // as partes escondidas não podem esticar a página (vão em branco abaixo da parte aberta)
+  for (const id of ['rua', 'mapa', 'ano2027', 'andamento']) {
+    await page.evaluate((i) => { location.hash = i; }, id);
+    await expect(page.locator(`#${id}`)).toBeVisible();
+    await expect.poll(() => page.evaluate((i) => document.documentElement.scrollHeight - document.getElementById(i)!.offsetHeight, id)).toBeLessThan(900);
+  }
   await page.goto('/?rua=mato+grosso');
   await expect(page.locator('#rua')).toBeVisible();
 });

@@ -14,7 +14,6 @@ import csv
 import json
 import re
 import unicodedata
-from datetime import date
 from pathlib import Path
 
 import openpyxl
@@ -29,7 +28,7 @@ RELATORIO = {
     "referencia": "Ofício C.G.S.C. nº 1-013/2026",
     "concessionaria": "Águas de Niterói",
     "destinatario": "ION – Coordenadoria de Gestão dos Serviços Concedidos",
-    "gerado_em": date.today().isoformat(),
+    "gerado_em": "2026-12-19",  # data em que estes dados foram publicados; atualize junto com o ofício
 }
 
 # Rede instalada por mês em 2027, conforme os relatórios de execução da concessionária.

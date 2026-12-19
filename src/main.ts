@@ -51,6 +51,38 @@ function escolha(alvo: HTMLElement, opcoes: { id: string; nome: string }[], atua
   marcar(atual);
 }
 
+/** Marca uma opção de um grupo criado por escolha(), sem disparar o aoMudar. */
+function escolhaMarcar(alvo: HTMLElement, id: string) {
+  alvo.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+    const sim = b.dataset.id === id;
+    b.setAttribute('aria-checked', String(sim));
+    b.tabIndex = sim ? 0 : -1;
+  });
+}
+
+type Estado = { lista: 'ano1' | 'ano2'; q: string; bacia: string; bairro: string; ordem: string; desc: boolean; servico: string };
+function lerEstado(): Estado {
+  const u = new URLSearchParams(location.search);
+  return {
+    lista: u.get('lista') === '2027' ? 'ano2' : 'ano1', q: u.get('q') ?? '', bacia: u.get('bacia') ?? '', bairro: u.get('bairro') ?? '',
+    ordem: u.get('ordem') ?? 'logradouro', desc: u.get('desc') === '1', servico: u.get('servico') ?? 'rede',
+  };
+}
+function gravarEstado(e: Estado) {
+  const u = new URLSearchParams();
+  const atual = new URLSearchParams(location.search);
+  if (e.lista === 'ano2') u.set('lista', '2027');
+  if (e.q) u.set('q', e.q);
+  if (e.bacia) u.set('bacia', e.bacia);
+  if (e.bairro && e.lista === 'ano1') u.set('bairro', e.bairro);
+  if (e.ordem !== 'logradouro') u.set('ordem', e.ordem);
+  if (e.desc) u.set('desc', '1');
+  const serv = e.servico !== 'rede' ? e.servico : atual.get('servico');
+  if (serv && serv !== 'rede') u.set('servico', serv);
+  const qs = u.toString();
+  history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}${location.hash}`);
+}
+
 async function iniciar() {
   const d: Dados = await fetch('/dados/universalizacao.json').then((r) => r.json());
   const r = d.relatorio;
@@ -133,8 +165,12 @@ async function iniciar() {
       barrasMensais(fig, p.serie, { unidade: def.eixo, titulo: `${def.nome} prevista por mês, bacia ${p.b}`, teto, compacto: true });
     }
   };
-  escolha($('escolha-servico'), SERVICOS, 'rede', (id) => desenhar2027(id as Servico));
-  desenhar2027('rede');
+  const servicoInicial = (SERVICOS.some((x) => x.id === lerEstado().servico) ? lerEstado().servico : 'rede') as Servico;
+  escolha($('escolha-servico'), SERVICOS, servicoInicial, (id) => {
+    desenhar2027(id as Servico);
+    const e = lerEstado(); e.servico = id; gravarEstado(e);
+  });
+  desenhar2027(servicoInicial);
 
   const nLog = (b: string) => d.ano2.logradouros.filter((l) => l.bacia === b && !l.possivel_repeticao_de).length;
   const linhaBacia = (b: string) => {
@@ -158,35 +194,105 @@ async function iniciar() {
     ? `Realizado atualizado até ${mesLongo(d.realizado_2027.at(-1)!.mes)}, conforme relatório da concessionária.`
     : 'A linha do realizado aparece aqui a partir do primeiro relatório de execução de 2027 enviado pela concessionária.';
 
-  /* ---------- ruas */
+  /* ---------- ruas: filtros e ordem ficam no endereço, para compartilhar o link */
   const sel = $<HTMLSelectElement>('filtro-bacia');
   [...new Set([...d.ano1.itens.map((i) => i.bacia), ...d.ano2.logradouros.map((l) => l.bacia)].filter(Boolean) as string[])]
     .sort((a, b) => a.localeCompare(b, 'pt-BR'))
     .forEach((b) => sel.add(new Option(b, b)));
-  let lista: 'ano1' | 'ano2' = 'ano1';
   const busca = $<HTMLInputElement>('busca');
+  const estado = lerEstado();
+  busca.value = estado.q;
+  sel.value = estado.bacia;
+
+  type Coluna<T> = { id: string; nome: string; num?: boolean; valor: (x: T) => string | number | null; html?: (x: T) => string };
+  type Item1 = Dados['ano1']['itens'][number];
+  type Item2 = Dados['ano2']['logradouros'][number];
+  const COLS1: Coluna<Item1>[] = [
+    { id: 'logradouro', nome: 'Logradouro', valor: (i) => i.logradouro },
+    { id: 'tipo', nome: 'Tipo', valor: (i) => i.tipo },
+    { id: 'bairro', nome: 'Bairro informado', valor: (i) => i.bairro_informado },
+    { id: 'bacia', nome: 'Bacia', valor: (i) => i.bacia },
+    { id: 'rede', nome: 'Rede', num: true, valor: (i) => i.rede_m, html: (i) => metros(i.rede_m) },
+    { id: 'ligacoes', nome: 'Ligações', num: true, valor: (i) => i.ligacoes, html: (i) => inteiro(i.ligacoes) },
+  ];
+  const COLS2: Coluna<Item2>[] = [
+    { id: 'logradouro', nome: 'Logradouro', valor: (l) => l.logradouro },
+    { id: 'bacia', nome: 'Bacia', valor: (l) => l.bacia },
+    { id: 'obs', nome: 'Observação', valor: (l) => l.possivel_repeticao_de ?? '',
+      html: (l) => (l.possivel_repeticao_de ? `Parece ser o mesmo que "${esc(l.possivel_repeticao_de)}"` : '') },
+  ];
+
+  function tabelaOrdenavel<T>(cols: Coluna<T>[], itens: T[]) {
+    const col = cols.find((c) => c.id === estado.ordem) ?? cols[0];
+    const sinal = estado.desc ? -1 : 1;
+    const ordenados = [...itens].sort((x, y) => {
+      const a = col.valor(x), b = col.valor(y);
+      if (a == null || a === '') return 1;
+      if (b == null || b === '') return -1;
+      return (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'pt-BR')) * sinal;
+    });
+    const cab = cols.map((c) => {
+      const ativa = c.id === col.id;
+      const sort = ativa ? (estado.desc ? 'descending' : 'ascending') : 'none';
+      return `<th class="${c.num ? 'n' : ''}" aria-sort="${sort}"><button type="button" class="ordenar" data-col="${c.id}">${esc(c.nome)}<span aria-hidden="true">${ativa ? (estado.desc ? ' ▼' : ' ▲') : ''}</span></button></th>`;
+    }).join('');
+    const corpo = ordenados.map((x) => `<tr>${cols.map((c) => `<td class="${c.num ? 'n' : ''}">${c.html ? c.html(x) : esc(c.valor(x) ?? '–')}</td>`).join('')}</tr>`).join('');
+    return { html: `<thead><tr>${cab}</tr></thead><tbody>${corpo}</tbody>`, n: ordenados.length };
+  }
+
+  const chip = $('filtro-bairro');
   const renderRuas = () => {
     const q = semAcento(busca.value.trim());
     const b = sel.value;
     const tabela = $('tabela-ruas');
-    if (lista === 'ano1') {
-      const itens = d.ano1.itens.filter((i) => (!b || i.bacia === b) && (!q || semAcento(`${i.logradouro} ${i.bairro_informado ?? ''} ${i.bacia ?? ''}`).includes(q)))
-        .sort((x, y) => x.logradouro.localeCompare(y.logradouro, 'pt-BR'));
-      $('ruas-contagem').textContent = `${itens.length} ${itens.length === 1 ? 'item executado' : 'itens executados'} no primeiro ano.`;
-      tabela.innerHTML = `<thead><tr><th>Logradouro</th><th>Tipo</th><th>Bairro informado</th><th>Bacia</th><th class="n">Rede</th><th class="n">Ligações</th></tr></thead>
-        <tbody>${itens.map((i) => `<tr><td>${esc(i.logradouro)}</td><td>${esc(i.tipo)}</td><td>${esc(i.bairro_informado ?? '–')}</td><td>${esc(i.bacia ?? '–')}</td><td class="n">${metros(i.rede_m)}</td><td class="n">${inteiro(i.ligacoes)}</td></tr>`).join('')}</tbody>`;
+    estado.q = busca.value.trim();
+    estado.bacia = b;
+    chip.hidden = !estado.bairro || estado.lista !== 'ano1';
+    chip.querySelector('span')!.textContent = `Bairro: ${estado.bairro}`;
+    if (estado.lista === 'ano1') {
+      const itens = d.ano1.itens.filter((i) => (!b || i.bacia === b) && (!estado.bairro || i.bairro === estado.bairro)
+        && (!q || semAcento(`${i.logradouro} ${i.bairro_informado ?? ''} ${i.bacia ?? ''}`).includes(q)));
+      const t = tabelaOrdenavel(COLS1, itens);
+      tabela.innerHTML = t.html;
+      $('ruas-contagem').textContent = `${t.n} ${t.n === 1 ? 'item executado' : 'itens executados'} no primeiro ano.`;
     } else {
-      const itens = d.ano2.logradouros.filter((l) => (!b || l.bacia === b) && (!q || semAcento(`${l.logradouro} ${l.bacia}`).includes(q)))
-        .sort((x, y) => x.logradouro.localeCompare(y.logradouro, 'pt-BR'));
-      $('ruas-contagem').textContent = `${itens.length} ${itens.length === 1 ? 'logradouro previsto' : 'logradouros previstos'} para 2027. A concessionária não informou quantidade por logradouro.`;
-      tabela.innerHTML = `<thead><tr><th>Logradouro</th><th>Bacia</th><th>Observação</th></tr></thead>
-        <tbody>${itens.map((l) => `<tr><td>${esc(l.logradouro)}</td><td>${esc(l.bacia)}</td><td>${l.possivel_repeticao_de ? `Parece ser o mesmo que "${esc(l.possivel_repeticao_de)}"` : ''}</td></tr>`).join('')}</tbody>`;
+      const itens = d.ano2.logradouros.filter((l) => (!b || l.bacia === b) && (!q || semAcento(`${l.logradouro} ${l.bacia}`).includes(q)));
+      const t = tabelaOrdenavel(COLS2, itens);
+      tabela.innerHTML = t.html;
+      $('ruas-contagem').textContent = `${t.n} ${t.n === 1 ? 'logradouro previsto' : 'logradouros previstos'} para 2027. A concessionária não informou quantidade por logradouro, nem o bairro.`;
     }
     if (!tabela.querySelector('tbody tr')) tabela.querySelector('tbody')!.innerHTML = '<tr><td colspan="6">Nenhum resultado. Tente só parte do nome, sem "Rua" ou "Travessa", ou escolha "Todas" as bacias.</td></tr>';
+    gravarEstado(estado);
   };
-  escolha($('escolha-lista'), [{ id: 'ano1', nome: 'Feitos no primeiro ano' }, { id: 'ano2', nome: 'Previstos para 2027' }], 'ano1', (id) => { lista = id as 'ano1' | 'ano2'; renderRuas(); });
+  $('tabela-ruas').addEventListener('click', (e) => {
+    const bt = (e.target as HTMLElement).closest<HTMLButtonElement>('button.ordenar');
+    if (!bt) return;
+    const id = bt.dataset.col!;
+    estado.desc = estado.ordem === id ? !estado.desc : ['rede', 'ligacoes'].includes(id);
+    estado.ordem = id;
+    renderRuas();
+    $('tabela-ruas').querySelector<HTMLButtonElement>(`button[data-col="${id}"]`)?.focus();
+  });
+  escolha($('escolha-lista'), [{ id: 'ano1', nome: 'Feitos no primeiro ano' }, { id: 'ano2', nome: 'Previstos para 2027' }], estado.lista, (id) => {
+    estado.lista = id as 'ano1' | 'ano2';
+    estado.ordem = 'logradouro';
+    estado.desc = false;
+    renderRuas();
+  });
+  chip.querySelector('button')!.addEventListener('click', () => { estado.bairro = ''; renderRuas(); busca.focus(); });
   busca.addEventListener('input', renderRuas);
   sel.addEventListener('change', renderRuas);
+  // o mapa pede: "ver as ruas deste bairro"
+  window.addEventListener('ver-bairro', (e) => {
+    estado.bairro = (e as CustomEvent<string>).detail;
+    estado.lista = 'ano1';
+    busca.value = '';
+    sel.value = '';
+    escolhaMarcar($('escolha-lista'), 'ano1');
+    renderRuas();
+    $('ruas').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    $('ruas-contagem').focus();
+  });
   renderRuas();
 
   /* ---------- dados */

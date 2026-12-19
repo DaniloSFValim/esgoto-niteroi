@@ -28,26 +28,50 @@ avisos, ou se a SECONSER quiser editar os dados por formulário.
 3. Atualize `RELATORIO` (número e data do ofício) no mesmo script.
 4. Rode `npm run dados` (requer Python 3 com `openpyxl`). O script confere os
    totais com o resumo da planilha e para se não baterem.
-5. Rode `npm run build` e publique a pasta `dist/`.
+5. Rode `npm run imagem` e faça commit; o Cloudflare publica sozinho.
 
-## Publicar no Cloudflare Pages
+## Publicar no Cloudflare
 
-**Sem Git (arrastar e soltar):** Cloudflare > Workers & Pages > Create > Pages >
-Upload assets, dê um nome ao projeto (ex.: `esgoto-niteroi`) e envie a pasta
-`dist/` ou o `.zip` dela. Para atualizar, crie uma nova implantação no mesmo projeto.
+O site é publicado como **Worker com Static Assets** (o caminho que a Cloudflare
+recomenda hoje para sites estáticos novos), configurado em `wrangler.jsonc`.
 
-**Com Git:** conecte este repositório. Build command `npm run build`, output
-directory `dist`, variável `NODE_VERSION=22`.
+1. Cloudflare > Workers & Pages > Create > Import a repository, escolha
+   `esgoto-niteroi` e autorize o GitHub.
+2. Build command: `npm run build`. Deploy command: `npx wrangler deploy` (padrão).
+3. Em Settings > Variables, adicione a variável de build `SITE_URL` com o endereço
+   final (ex.: `https://esgoto-niteroi.<sua-conta>.workers.dev` ou o domínio da
+   Prefeitura). Ela entra na imagem de compartilhamento.
+4. A cada push na `main` o site é publicado sozinho; cada PR ganha um endereço de
+   prévia.
 
-**Endereço próprio:** em Custom domains, aponte um subdomínio (ex.:
-`esgoto.niteroi.rj.gov.br`), o que depende da área de TI que administra o DNS.
+**Endereço próprio:** em Settings > Domains & Routes, adicione um domínio. Um
+subdomínio de `niteroi.rj.gov.br` depende da TI que administra o DNS.
+
+**Sem Git:** `npm run build` e envie a pasta `dist/` em Workers & Pages > Create >
+Pages > Upload assets.
 
 ## Desenvolvimento
 
 ```bash
 npm install
-npm run dev
+npm run dev        # site local
+npm run dados      # regera public/dados a partir das planilhas
+npm run imagem     # regera public/og.png (imagem de compartilhamento)
+npm test           # testes no navegador: computador, celular, acessibilidade
 ```
+
+O GitHub Actions confere em cada PR que os dados batem com as planilhas, os tipos,
+o build e os testes no navegador (incluindo acessibilidade WCAG 2 AA nos modos
+claro e escuro).
+
+### Recursos
+
+- Links compartilháveis: busca, lista, bacia, bairro, ordem e serviço ficam no endereço
+  (ex.: `/?lista=2027&q=mato+grosso`).
+- No mapa, "Ver as ruas deste bairro" filtra a lista pelo bairro.
+- Tabela de ruas ordenável por qualquer coluna.
+- Modo escuro automático, com cores validadas para daltonismo e contraste.
+- Imagem de compartilhamento para WhatsApp e redes sociais.
 
 Vite + TypeScript, sem framework. Mapa em MapLibre GL com os limites oficiais de
 bairros (sem mapa-base de terceiros). Fonte Public Sans.

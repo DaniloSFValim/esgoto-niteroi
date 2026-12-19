@@ -166,6 +166,15 @@ a { color: var(--destaque); text-underline-offset: 0.18em; }
   position: absolute; right: -14px; top: 50%; margin-top: -7px;
   border-left: 12px solid var(--previsto); border-top: 7px solid transparent; border-bottom: 7px solid transparent;
 }
+/* abertura: a rede se desenha até os km atuais, uma vez, ao carregar */
+@media (prefers-reduced-motion: no-preference) {
+  .tubo__feito { transform-origin: left center; animation: tubo-desenha 1.6s cubic-bezier(.2,.7,.2,1) both; }
+  .pv--feito { animation: pv-acende 0.25s ease-out both; animation-delay: calc(var(--t, 0) * 1.6s); }
+  .tubo__rotulo--feito strong { animation: rotulo-surge 0.5s ease-out 1.3s both; }
+}
+@keyframes tubo-desenha { from { transform: scaleX(0); } }
+@keyframes pv-acende { from { background: var(--papel); border-color: var(--previsto); transform: scale(0.6); } }
+@keyframes rotulo-surge { from { opacity: 0; transform: translateY(6px); } }
 .tubo__escala { position: relative; height: 1.3rem; font-size: 0.78rem; color: var(--tinta-2); margin-top: 0.35rem; }
 .tubo__escala span { position: absolute; transform: translateX(-50%); }
 .tubo__escala span:first-child { transform: none; }
@@ -361,3 +370,13 @@ section[id] { scroll-margin-top: 5.5rem; }
 .secao .mapa__subtitulo { font-family: var(--titulo); font-stretch: 88%; font-size: 1.05rem; margin: 0.5rem 0 0; }
 .ranking--etes { max-height: none; }
 .popup__nota { display: block; margin-top: 0.3rem; font-size: 0.82rem; color: var(--tinta-2); }
+
+/* cartão da rua para compartilhar */
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.partilhar { font: inherit; font-size: 0.85rem; font-weight: 650; padding: 0.3rem 0.7rem; min-height: 32px; border: 1px solid var(--executado); border-radius: 3px;
+  background: var(--papel); color: var(--destaque); cursor: pointer; transition: background-color 0.2s; white-space: nowrap; }
+.partilhar:hover { background: var(--executado-suave); }
+.partilhar:active { transform: translateY(1px); }
+.partilhar:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.partilhar:disabled { opacity: 0.7; cursor: progress; }
+@media (prefers-color-scheme: dark) { .partilhar { color: var(--tinta); } }

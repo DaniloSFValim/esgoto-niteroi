@@ -4,13 +4,6 @@ import { esc, inteiro, km, metros } from './formato';
 type PropsBairro = { nome: string; regiao: string; rede_m: number; ligacoes: number; logradouros: number; centro: [number, number] };
 type FC = GeoJSON.FeatureCollection<GeoJSON.Geometry, PropsBairro>;
 
-const RAIO_MAX = 30; // px do maior círculo
-
-/** Círculo proporcional à ÁREA: raio ∝ √valor (metros de rede são quantidade, não taxa, então não é coroplético). */
-const raio = (v: number, max: number, f = 1) => Math.sqrt(v / max) * RAIO_MAX * f;
-/** Mesmo fator do estilo (circle-radius): 0,55 no zoom 10, 1 no 11,5, 2 no 14. */
-const fator = (z: number) => (z <= 10 ? 0.55 : z <= 11.5 ? 0.55 + ((z - 10) / 1.5) * 0.45 : z <= 14 ? 1 + ((z - 11.5) / 2.5) : 2);
-
 /** Cores do mapa lidas dos tokens do CSS, para seguir o modo claro ou escuro. */
 function cores() {
   const css = getComputedStyle(document.documentElement);
@@ -29,11 +22,6 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   const geo: FC = await fetch('/dados/bairros.geojson').then((r) => r.json());
   const comRede = geo.features.filter((f) => f.properties.rede_m > 0).sort((a, b) => b.properties.rede_m - a.properties.rede_m);
   const max = comRede[0].properties.rede_m;
-
-  const pontos: GeoJSON.FeatureCollection<GeoJSON.Point, PropsBairro> = {
-    type: 'FeatureCollection',
-    features: comRede.map((f) => ({ type: 'Feature', properties: f.properties, geometry: { type: 'Point', coordinates: f.properties.centro } })),
-  };
 
   // um rótulo por bairro, no centro da maior parte (o polígono repetiria o nome em ilhas e enclaves)
   const rotulos: GeoJSON.FeatureCollection<GeoJSON.Point, PropsBairro> = {
@@ -71,10 +59,10 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
       glyphs: '/mapa/fontes/{fontstack}/{range}.pbf',
       sources: {
         bairros: { type: 'geojson', data: geo },
-        pontos: { type: 'geojson', data: pontos },
         rotulos: { type: 'geojson', data: rotulos },
         rede: { type: 'geojson', data: '/dados/rede-esgoto-existente.geojson' },
         etes: { type: 'geojson', data: '/dados/etes.geojson' },
+        obra: { type: 'geojson', data: '/dados/obra.geojson' },
       },
       layers: [
         { id: 'agua', type: 'background', paint: { 'background-color': c.agua } },
@@ -84,18 +72,13 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
         { id: 'rede', type: 'line', source: 'rede', layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: { 'line-color': c.rede, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 13, 1.2, 16, 2.4] } },
         { id: 'bairro-destaque', type: 'line', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'line-color': c.destaque, 'line-width': 2.2 } },
-        {
-          id: 'circulos', type: 'circle', source: 'pontos',
-          paint: {
-            // o raio cresce com o zoom; a proporção entre bairros não muda
-            'circle-radius': ['interpolate', ['linear'], ['zoom'],
-              10, ['*', ['sqrt', ['/', ['get', 'rede_m'], max]], RAIO_MAX * 0.55],
-              11.5, ['*', ['sqrt', ['/', ['get', 'rede_m'], max]], RAIO_MAX],
-              14, ['*', ['sqrt', ['/', ['get', 'rede_m'], max]], RAIO_MAX * 2]],
-            'circle-color': c.executado, 'circle-opacity': 0.82,
-            'circle-stroke-color': c.papel, 'circle-stroke-width': 2,
-          },
-        },
+        // traçado do projeto da universalização (painel da concessionária): previsto tracejado, executado cheio
+        { id: 'obra-previsto', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'previsto'], layout: { 'line-cap': 'butt', 'line-join': 'round' },
+          paint: { 'line-color': c.executado, 'line-opacity': 0.75, 'line-dasharray': [2, 1.5], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 13, 1.6, 16, 3] } },
+        { id: 'obra-andamento', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'andamento'], layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': c.destaque, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.4, 13, 2.6, 16, 4.5] } },
+        { id: 'obra-executado', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'executado'], layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': c.executado, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 2, 13, 3.4, 16, 6] } },
         {
           id: 'etes', type: 'circle', source: 'etes',
           paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4.5, 14, 8], 'circle-color': c.ete,
@@ -108,8 +91,8 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
             'text-max-width': 7, 'text-variable-anchor': ['center', 'top', 'bottom'], 'text-radial-offset': 0.6,
           },
           paint: {
-            'text-color': ['case', ['>', ['get', 'rede_m'], 1500], '#ffffff', c.tinta2],
-            'text-halo-color': ['case', ['>', ['get', 'rede_m'], 1500], '#00574f', c.papel],
+            'text-color': c.tinta2,
+            'text-halo-color': c.papel,
             'text-halo-width': 1.2,
           },
         },
@@ -126,10 +109,11 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     mapa.setPaintProperty('rede', 'line-color', n.rede);
     mapa.setPaintProperty('etes', 'circle-color', n.ete);
     mapa.setPaintProperty('etes', 'circle-stroke-color', n.papel);
-    mapa.setPaintProperty('circulos', 'circle-color', n.executado);
-    mapa.setPaintProperty('circulos', 'circle-stroke-color', n.papel);
-    mapa.setPaintProperty('nomes', 'text-color', ['case', ['>', ['get', 'rede_m'], 1500], '#ffffff', n.tinta2]);
-    mapa.setPaintProperty('nomes', 'text-halo-color', ['case', ['>', ['get', 'rede_m'], 1500], '#00574f', n.papel]);
+    mapa.setPaintProperty('obra-previsto', 'line-color', n.executado);
+    mapa.setPaintProperty('obra-andamento', 'line-color', n.destaque);
+    mapa.setPaintProperty('obra-executado', 'line-color', n.executado);
+    mapa.setPaintProperty('nomes', 'text-color', n.tinta2);
+    mapa.setPaintProperty('nomes', 'text-halo-color', n.papel);
   });
   mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
 
@@ -154,16 +138,12 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     botoes.forEach((b) => b.setAttribute('aria-pressed', 'false'));
   });
 
-  mapa.on('click', 'circulos', (e) => {
-    if (mapa.queryRenderedFeatures(e.point, { layers: ['etes'] }).length) return;
-    selecionar(parse(e.features![0].properties), false);
-  });
   mapa.on('click', 'bairros', (e) => {
-    if (mapa.queryRenderedFeatures(e.point, { layers: ['circulos', 'etes'] }).length) return;
+    if (mapa.queryRenderedFeatures(e.point, { layers: ['etes'] }).length) return;
     const p = parse(e.features![0].properties);
     if (p.rede_m > 0) selecionar(p, false);
   });
-  for (const camada of ['circulos', 'etes']) {
+  for (const camada of ['etes']) {
     mapa.on('mouseenter', camada, () => { mapa.getCanvas().style.cursor = 'pointer'; });
     mapa.on('mouseleave', camada, () => { mapa.getCanvas().style.cursor = ''; });
   }
@@ -193,33 +173,19 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     }));
   }
 
-  // legenda: três círculos de referência aninhados, redesenhada no zoom para valer sempre
-  const refs = [500, 2000, 5000].filter((v) => v <= max * 1.05);
-  const desenharLegenda = () => {
-    const f = fator(mapa.getZoom());
-    const rMax = raio(refs.at(-1)!, max, f);
-    const lh = Math.max(rMax * 2, 40) + 18;
-    legenda.innerHTML = `<p style="margin:0 0 .4rem;font-weight:650">Rede instalada no bairro</p>
-      <svg width="${rMax * 2 + 90}" height="${lh}" role="img" aria-label="Legenda: círculos de ${refs.map((v) => metros(v)).join(', ')}">
-      ${(() => {
-        let yAnt = -Infinity;
-        return refs.slice().reverse().map((v) => {
-          const r = raio(v, max, f), cy = lh - 2 - r, topo = cy - r;
-          const ly = Math.max(topo, yAnt + 15);
-          yAnt = ly;
-          return `<circle cx="${rMax + 2}" cy="${cy}" r="${r}" fill="none" style="stroke:var(--tinta-2)"/>
-            <polyline points="${rMax + 2},${topo} ${rMax * 2 + 8},${topo} ${rMax * 2 + 14},${ly}" fill="none" style="stroke:var(--tinta-2)" stroke-dasharray="2 2"/>
-            <text x="${rMax * 2 + 18}" y="${ly + 4}" font-size="12" style="fill:var(--tinta-2)">${metros(v)}</text>`;
-        }).join('');
-      })()}</svg>
-      <p class="secao__nota">A área do círculo é proporcional aos metros de rede. Bairros em cinza mais escuro não tiveram rede informada.</p>
-      <ul class="legenda__itens">
-        <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--rede-existente)" stroke-width="2" stroke-linecap="round"/></svg>Rede que já existia antes da universalização (cadastro da concessionária)</li>
-        <li><svg width="28" height="16" aria-hidden="true"><circle cx="14" cy="8" r="6" style="fill:var(--petroleo-ete);stroke:var(--papel)" stroke-width="2"/></svg>Estação de tratamento de esgoto (ETE)</li>
-      </ul>`;
-  };
-  desenharLegenda();
-  mapa.on('zoomend', desenharLegenda);
+  // legenda: situação dos trechos, com os quilômetros de cada uma
+  const obra: GeoJSON.FeatureCollection<GeoJSON.MultiLineString, { situacao: string; km: number }> | null =
+    await fetch('/dados/obra.geojson').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const kmSit = (sit: string) => (obra?.features ?? []).filter((x) => x.properties.situacao === sit).reduce((a, x) => a + x.properties.km, 0) * 1000;
+  legenda.innerHTML = `<p style="margin:0 0 .4rem;font-weight:650">Traçado do projeto</p>
+    <ul class="legenda__itens">
+      <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--executado)" stroke-width="4" stroke-linecap="round"/></svg>Executado${obra ? `: ${esc(km(kmSit('executado')))}` : ''}</li>
+      <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--destaque)" stroke-width="3" stroke-linecap="round"/></svg>Em andamento${obra ? `: ${esc(km(kmSit('andamento')))}` : ''}</li>
+      <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--executado)" stroke-width="2" stroke-dasharray="5 4"/></svg>Previsto${obra ? `: ${esc(km(kmSit('previsto')))}` : ''}</li>
+      <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--rede-existente)" stroke-width="2" stroke-linecap="round"/></svg>Rede que já existia antes da universalização</li>
+      <li><svg width="28" height="16" aria-hidden="true"><circle cx="14" cy="8" r="6" style="fill:var(--petroleo-ete);stroke:var(--papel)" stroke-width="2"/></svg>Estação de tratamento de esgoto (ETE)</li>
+    </ul>
+    <p class="secao__nota">A situação de cada trecho é a marcada pela concessionária no projeto do painel e costuma vir atrás da medição da obra. Bairros em cinza mais escuro não tiveram rede informada nas planilhas.</p>`;
 
   // ranking clicável: o mesmo dado do mapa, acessível por teclado e leitor de tela
   ranking.replaceChildren();

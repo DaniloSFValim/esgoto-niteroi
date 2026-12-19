@@ -45,6 +45,21 @@ test('sem o arquivo do painel, a página continua com as planilhas', async ({ pa
   await expect(page.locator('#quadro tbody tr').first()).toContainText('41.402');
 });
 
+test('cartão da rua gera uma imagem para compartilhar', async ({ page }, info) => {
+  test.skip(info.project.name === 'celular', 'no celular abre o menu de compartilhar do sistema');
+  await page.goto('/?q=mato+grosso');
+  const download = page.waitForEvent('download');
+  await page.locator('#tabela-ruas button.partilhar').first().click();
+  const arq = await download;
+  expect(arq.suggestedFilename()).toMatch(/^esgoto-.*mato-grosso.*\.png$/);
+});
+
+test('mapa mostra o traçado do projeto com a situação dos trechos', async ({ page }) => {
+  await page.goto('/#mapa');
+  await expect(page.locator('#legenda-mapa')).toContainText('Executado:');
+  await expect(page.locator('#legenda-mapa')).toContainText('Previsto:');
+});
+
 test('busca de rua fica no endereço e o link abre filtrado', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Nome da rua, bairro ou comunidade').fill('mato grosso');

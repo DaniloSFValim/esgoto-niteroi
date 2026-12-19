@@ -361,5 +361,5 @@ function andamento(p: Painel, redePlanilha: number) {
 }
 
 iniciar().catch(() => {
-  $('conteudo').insertAdjacentHTML('afterbegin', '<p class="aviso" style="margin:1rem">Não foi possível carregar os dados. Recarregue a página; se o problema continuar, baixe os arquivos em "Dados abertos".</p>');
+  $('conteudo').insertAdjacentHTML('afterbegin', '<p class="aviso" style="margin:1rem">Não foi possível carregar os dados. Recarregue a página em alguns instantes.</p>');
 });

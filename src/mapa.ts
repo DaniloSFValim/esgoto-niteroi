@@ -1,5 +1,5 @@
 import maplibregl, { type Map as Mapa } from 'maplibre-gl';
-import { esc, inteiro, km, metros } from './formato';
+import { esc, inteiro, km, metros, semAcento } from './formato';
 
 type PropsBairro = { nome: string; regiao: string; rede_m: number; ligacoes: number; logradouros: number; centro: [number, number] };
 type FC = GeoJSON.FeatureCollection<GeoJSON.Geometry, PropsBairro>;
@@ -17,7 +17,49 @@ function cores(base: Element = document.documentElement) {
 
 type PropsEte = { nome: string; capacidade: string | null; bairro: string; atende: string | null; tratamento: string | null };
 
-export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, ranking: HTMLElement, listaEtes?: HTMLElement) {
+type PropsRua = { c: string; n?: string };
+let pronto: (v: { mapa: Mapa; ruas: GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.MultiLineString, PropsRua>; centros: Map<string, [number, number]>; tela: HTMLElement }) => void;
+const mapaPronto = new Promise<Parameters<typeof pronto>[0]>((r) => { pronto = r; });
+
+const ABREV: Record<string, string> = {
+  av: 'avenida', r: 'rua', tv: 'travessa', trav: 'travessa', est: 'estrada', estr: 'estrada', pca: 'praca', al: 'alameda', lad: 'ladeira',
+  prof: 'professor', profa: 'professora', dr: 'doutor', dra: 'doutora', cel: 'coronel', gen: 'general', des: 'desembargador', eng: 'engenheiro',
+  pres: 'presidente', sta: 'santa', sto: 'santo', pe: 'padre', mal: 'marechal', alm: 'almirante', cap: 'capitao', ten: 'tenente', sen: 'senador',
+  dep: 'deputado', ver: 'vereador', min: 'ministro', gov: 'governador', cmte: 'comandante', com: 'comandante',
+};
+const TIPOS = new Set(['rua', 'avenida', 'travessa', 'estrada', 'praca', 'alameda', 'ladeira', 'beco', 'servidao', 'rodovia', 'largo', 'vila', 'caminho', 'acesso', 'via', 'viela', 'escadaria', 'parque']);
+/** "Av. Prof. João Brasil" e "Avenida Professor João Brasil" viram "professor joao brasil". */
+export function nucleoNome(nome: string) {
+  const p = semAcento(nome).replace(/\(.*?\)/g, ' ').split('/')[0].replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean).map((w) => ABREV[w] ?? w);
+  while (p.length > 1 && TIPOS.has(p[0])) p.shift();
+  return p.filter((w) => !['da', 'de', 'do', 'das', 'dos', 'e'].includes(w)).join(' ');
+}
+
+/** Destaca no mapa a rua com esse nome. Se houver mais de uma, fica a mais perto do bairro informado. */
+export async function destacarRua(nome: string, bairro?: string | null) {
+  const { mapa, ruas, centros, tela } = await mapaPronto;
+  const alvo = nucleoNome(nome);
+  if (!alvo) return false;
+  let achadas = ruas.features.filter((f) => f.properties.n && nucleoNome(f.properties.n) === alvo);
+  if (!achadas.length) return false;
+  const pontos = (f: GeoJSON.Feature<GeoJSON.LineString | GeoJSON.MultiLineString>) =>
+    (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).flat() as [number, number][];
+  const dist = (a: [number, number], b: [number, number]) => Math.hypot((a[0] - b[0]) * 0.92, a[1] - b[1]);
+  const centro = bairro ? centros.get(semAcento(bairro)) : undefined;
+  if (centro && achadas.length > 1) {
+    const d = achadas.map((f) => Math.min(...pontos(f).map((p) => dist(p, centro))));
+    const menor = Math.min(...d);
+    achadas = achadas.filter((_, i) => d[i] <= menor + 0.01);
+  }
+  const todos = achadas.flatMap(pontos);
+  const xs = todos.map((p) => p[0]), ys = todos.map((p) => p[1]);
+  (mapa.getSource('rua-destaque') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: achadas });
+  tela.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  mapa.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 60, maxZoom: 16.5, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1600 });
+  return true;
+}
+
+export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, ranking?: HTMLElement | null, listaEtes?: HTMLElement | null) {
   const c = cores(tela);
   const geo: FC = await fetch('/dados/bairros.geojson').then((r) => r.json());
   const comRede = geo.features.filter((f) => f.properties.rede_m > 0).sort((a, b) => b.properties.rede_m - a.properties.rede_m);
@@ -138,6 +180,11 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
       paint: { 'text-color': k.tinta2, 'text-halo-color': k.papel, 'text-halo-width': 1.4 } }, 'etes');
     // os nomes dos bairros saem quando os das ruas entram
     mapa.setLayerZoomRange('nomes', 0, 15);
+    // rua procurada na busca: um halo claro largo por baixo da obra, que continua com a sua cor
+    mapa.addSource('rua-destaque', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    mapa.addLayer({ id: 'rua-destaque-halo', type: 'line', source: 'rua-destaque', layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': k.tinta, 'line-opacity': 0.5, 'line-blur': 1.5, 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 9, 16, 22] } }, 'obra-previsto');
+    pronto({ mapa, ruas, centros: new Map(geo.features.map((f) => [semAcento(f.properties.nome), f.properties.centro])), tela });
   });
 
   // as listas ficam abaixo, longe do mapa: ao escolher um item, a página volta ao mapa
@@ -216,8 +263,8 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     <p class="secao__nota">A situação de cada trecho é a marcada pela concessionária no projeto do painel e costuma vir atrás da medição da obra. Bairros em azul mais escuro não tiveram rede informada nas planilhas.</p>`;
 
   // ranking clicável: o mesmo dado do mapa, acessível por teclado e leitor de tela
-  ranking.replaceChildren();
-  for (const f of comRede) {
+  ranking?.replaceChildren();
+  for (const f of ranking ? comRede : []) {
     const p = f.properties;
     const li = document.createElement('li');
     const b = document.createElement('button');
@@ -227,7 +274,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     b.addEventListener('click', () => selecionar(p, true));
     botoes.set(p.nome, b);
     li.appendChild(b);
-    ranking.appendChild(li);
+    ranking!.appendChild(li);
   }
 
   // dados do GeoJSON chegam com 'centro' serializado quando vêm do evento do mapa

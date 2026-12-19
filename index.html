@@ -29,11 +29,10 @@
     </a>
     <nav class="topo__nav" aria-label="Seções">
       <a href="#mapa">Mapa</a>
+      <a href="#rua">Sua rua</a>
       <a href="#andamento">Andamento</a>
-      <a href="#quantidades">Quantidades</a>
-      <a href="#ano2">2027</a>
-      <a href="#ruas">Sua rua</a>
-      <a href="#dados">Sobre os dados</a>
+      <a href="#ano2027">2027</a>
+      <a href="/numeros">Todos os números</a>
     </nav>
   </header>
 
@@ -51,106 +50,48 @@
       <figure class="linha-esgoto" id="tubo"></figure>
     </section>
 
+    <section class="secao secao--rua" id="rua" aria-labelledby="rua-titulo">
+      <div class="secao__cab">
+        <h2 id="rua-titulo">A rede passa na sua rua?</h2>
+        <p class="secao__nota">Digite o nome da rua. Mostramos se ela recebeu rede no primeiro ano ou está prevista para 2027, e onde fica no mapa.</p>
+      </div>
+      <label class="busca">
+        <span class="visualmente-oculto">Nome da rua</span>
+        <input type="search" id="busca-rapida" autocomplete="off" placeholder="Ex.: Mato Grosso" enterkeyhint="search" />
+      </label>
+      <p class="secao__nota" id="busca-status" aria-live="polite"></p>
+      <ul class="achados" id="achados"></ul>
+    </section>
+
     <section class="secao" id="andamento" aria-labelledby="and-titulo">
       <div class="secao__cab">
         <h2 id="and-titulo">Andamento da obra</h2>
-        <p class="secao__nota" id="and-nota"></p>
+        <p class="frase" id="and-frase"></p>
       </div>
-      <div class="rolagem" tabindex="0" role="region" aria-label="Avanço por serviço"><table class="tabela tabela--quadro tabela--regua" id="regua"></table></div>
-      <h3>Previsto e executado, mês a mês</h3>
-      <p class="secao__texto" id="curva-texto"></p>
       <figure class="grafico" id="grafico-curva"></figure>
-      <h3>Por bacia</h3>
-      <div class="rolagem" tabindex="0" role="region" aria-label="Executado por bacia"><table class="tabela" id="tabela-bacias-painel"></table></div>
-      <p class="aviso" id="and-aviso"></p>
+      <h3>Bacia por bacia, mês a mês</h3>
+      <div class="corrida__controle">
+        <button type="button" class="tocar" id="tocar" aria-label="Mostrar a obra mês a mês">▶ Mês a mês</button>
+        <label class="corrida__mes"><span class="visualmente-oculto">Mês</span><input type="range" id="mes" min="0" max="0" value="0" /></label>
+        <output id="mes-rotulo" for="mes" aria-live="off"></output>
+      </div>
+      <ol class="corrida" id="corrida" aria-label="Rede coletora executada por bacia"></ol>
+      <p class="secao__nota" id="and-nota"></p>
     </section>
 
-    <section class="secao" id="quantidades" aria-labelledby="quant-titulo">
+    <section class="secao" id="ano2027" aria-labelledby="a27-titulo">
       <div class="secao__cab">
-        <h2 id="quant-titulo">Quadro de quantidades</h2>
-        <p class="secao__nota">O que foi executado no primeiro ano e o que está previsto para 2027, segundo as planilhas consolidadas da concessionária.</p>
+        <h2 id="a27-titulo">O que vem em 2027</h2>
+        <p class="frase" id="frase-2027"></p>
       </div>
-      <div class="rolagem" tabindex="0" role="region" aria-label="Quadro de quantidades"><table class="tabela tabela--quadro" id="quadro"></table></div>
+      <div id="bacias-2027"></div>
+      <p class="secao__nota">Cronograma enviado pela concessionária. O planejamento pode mudar durante a obra.</p>
     </section>
 
-    <section class="secao" id="ano1" aria-labelledby="ano1-titulo">
-      <div class="secao__cab">
-        <h2 id="ano1-titulo">Primeiro ano, região por região</h2>
-        <p id="ano1-periodo" class="secao__nota"></p>
-      </div>
-      <h3>Regiões que começaram primeiro</h3>
-      <p class="secao__texto">As seis regiões priorizadas no início do programa, em novembro de 2025, e a situação informada pela concessionária.</p>
-      <div class="rolagem" tabindex="0" role="region" aria-label="Tabela das regiões priorizadas"><table class="tabela" id="tabela-regioes"></table></div>
-      <h3>Valor estimado por bacia</h3>
-      <p class="secao__texto" id="fin-ano1-texto"></p>
-      <div id="fin-ano1"></div>
-    </section>
-
-    <section class="secao" id="bairros" aria-labelledby="bairros-titulo">
-      <div class="secao__cab">
-        <h2 id="bairros-titulo">Bairros e estações de tratamento</h2>
-        <p class="secao__nota">Metros de rede instalados no primeiro ano, por bairro, segundo as planilhas da concessionária. Escolha um bairro para vê-lo no mapa.</p>
-      </div>
-      <div class="bairros">
-        <div>
-          <ol class="ranking" id="ranking-bairros" aria-label="Bairros por metros de rede instalada"></ol>
-          <p class="secao__nota" id="fora-mapa"></p>
-        </div>
-        <div>
-          <h3 class="mapa__subtitulo">Estações de tratamento</h3>
-          <ul class="ranking ranking--etes" id="lista-etes" aria-label="Estações de tratamento de esgoto"></ul>
-        </div>
-      </div>
-    </section>
-
-    <section class="secao" id="ano2" aria-labelledby="ano2-titulo">
-      <div class="secao__cab">
-        <h2 id="ano2-titulo">O que está previsto para 2027</h2>
-        <p class="secao__nota">Cronograma físico e financeiro enviado pela concessionária. O planejamento pode mudar durante a execução.</p>
-      </div>
-      <div class="escolha" role="radiogroup" aria-label="Serviço mostrado nos gráficos" id="escolha-servico"></div>
-      <figure class="grafico" id="grafico-mensal"></figure>
-      <h3>Por bacia</h3>
-      <p class="secao__texto">Mesma escala em todas as bacias, para comparar quando e quanto cada uma recebe.</p>
-      <div class="multiplos" id="multiplos"></div>
-      <div class="rolagem" tabindex="0" role="region" aria-label="Tabela das bacias em 2027"><table class="tabela" id="tabela-bacias-2027"></table></div>
-    </section>
-
-    <section class="secao" id="ruas" aria-labelledby="ruas-titulo">
-      <div class="secao__cab">
-        <h2 id="ruas-titulo">A rede passa na sua rua?</h2>
-        <p class="secao__nota">Busque pelo nome da rua, do bairro ou da comunidade. Se a rua não aparece, ela não está no relatório da concessionária.</p>
-      </div>
-      <div class="filtros">
-        <div class="escolha" role="radiogroup" aria-label="Qual lista" id="escolha-lista"></div>
-        <label class="campo">
-          <span>Nome da rua, bairro ou comunidade</span>
-          <input type="search" id="busca" autocomplete="off" placeholder="Ex.: Rua Mato Grosso" />
-        </label>
-        <label class="campo">
-          <span>Bacia</span>
-          <select id="filtro-bacia"><option value="">Todas</option></select>
-        </label>
-      </div>
-      <p class="filtro-ativo" id="filtro-bairro" hidden><span></span><button type="button" aria-label="Remover filtro de bairro">Remover</button></p>
-      <p class="secao__nota" id="ruas-contagem" aria-live="polite" tabindex="-1"></p>
-      <div class="rolagem rolagem--alta" tabindex="0" role="region" aria-label="Lista de ruas"><table class="tabela tabela--ruas" id="tabela-ruas"></table></div>
-    </section>
-
-    <section class="secao" id="dados" aria-labelledby="dados-titulo">
-      <div class="secao__cab">
-        <h2 id="dados-titulo">Sobre os dados</h2>
-        <p class="secao__nota" id="fonte"></p>
-      </div>
-      <ul class="observacoes" id="observacoes"></ul>
-      <h3>Painel da concessionária</h3>
-      <a class="cartao-link" href="https://app.powerbi.com/view?r=eyJrIjoiMWVhMTI3MWQtZDJjMC00M2M0LTg1MGItNGQxMWM4NzgzZjVmIiwidCI6IjIyNWVlOTg5LTAzZmQtNDkyNy05ZjM4LWNiZjU1Y2YzMDZhZCJ9" target="_blank" rel="noopener">
-        <img src="/painel-previa.jpg" width="480" height="270" alt="" loading="lazy" />
-        <span class="cartao-link__texto">
-          <strong>Universalização: visão geral</strong>
-          <span>Painel da Águas de Niterói no Power BI, com avanço físico, curva prevista e executada e execução por bacia.</span>
-          <small>app.powerbi.com, abre em nova aba</small>
-        </span>
+    <section class="secao secao--mais" aria-labelledby="mais-titulo">
+      <a class="mais" href="/numeros">
+        <span id="mais-titulo" class="mais__titulo">Todos os números</span>
+        <span>Quadro de quantidades, cada bacia em 2027, a lista completa de ruas, bairros, estações de tratamento e as notas sobre os dados.</span>
       </a>
     </section>
   </main>

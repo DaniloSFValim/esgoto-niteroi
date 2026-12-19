@@ -5,12 +5,12 @@ type PropsBairro = { nome: string; regiao: string; rede_m: number; ligacoes: num
 type FC = GeoJSON.FeatureCollection<GeoJSON.Geometry, PropsBairro>;
 
 /** Cores do mapa lidas dos tokens do CSS, para seguir o modo claro ou escuro. */
-function cores() {
-  const css = getComputedStyle(document.documentElement);
+function cores(base: Element = document.documentElement) {
+  const css = getComputedStyle(base);
   const v = (n: string) => css.getPropertyValue(n).trim();
   return {
     agua: v('--agua'), bairro: v('--bairro'), bairroSem: v('--bairro-sem'), linha: v('--bairro-linha'),
-    destaque: v('--destaque'), executado: v('--executado'), papel: v('--papel'), tinta2: v('--tinta-2'),
+    destaque: v('--destaque'), executado: v('--executado'), previsto: v('--previsto'), papel: v('--papel'), tinta2: v('--tinta-2'),
     rede: v('--rede-existente'), ete: v('--petroleo-ete'),
   };
 }
@@ -18,7 +18,7 @@ function cores() {
 type PropsEte = { nome: string; capacidade: string | null; bairro: string; atende: string | null; tratamento: string | null };
 
 export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, ranking: HTMLElement, listaEtes?: HTMLElement) {
-  const c = cores();
+  const c = cores(tela);
   const geo: FC = await fetch('/dados/bairros.geojson').then((r) => r.json());
   const comRede = geo.features.filter((f) => f.properties.rede_m > 0).sort((a, b) => b.properties.rede_m - a.properties.rede_m);
   const max = comRede[0].properties.rede_m;
@@ -74,7 +74,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
         { id: 'bairro-destaque', type: 'line', source: 'bairros', filter: ['==', ['get', 'nome'], ''], paint: { 'line-color': c.destaque, 'line-width': 2.2 } },
         // traçado do projeto da universalização (painel da concessionária): previsto tracejado, executado cheio
         { id: 'obra-previsto', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'previsto'], layout: { 'line-cap': 'butt', 'line-join': 'round' },
-          paint: { 'line-color': c.executado, 'line-opacity': 0.75, 'line-dasharray': [2, 1.5], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 13, 1.8, 16, 3.2] } },
+          paint: { 'line-color': c.previsto, 'line-opacity': 0.95, 'line-dasharray': [2, 1.5], 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 13, 1.8, 16, 3.2] } },
         { id: 'obra-andamento', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'andamento'], layout: { 'line-cap': 'round', 'line-join': 'round' },
           paint: { 'line-color': c.destaque, 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 13, 3, 16, 5] } },
         { id: 'obra-executado', type: 'line', source: 'obra', filter: ['==', ['get', 'situacao'], 'executado'], layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -101,7 +101,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   });
   // troca de modo claro/escuro com a página aberta
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    const n = cores();
+    const n = cores(tela);
     mapa.setPaintProperty('agua', 'background-color', n.agua);
     mapa.setPaintProperty('bairros', 'fill-color', ['case', ['>', ['get', 'rede_m'], 0], n.bairro, n.bairroSem]);
     mapa.setPaintProperty('bairros-linha', 'line-color', n.linha);
@@ -109,7 +109,7 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     mapa.setPaintProperty('rede', 'line-color', n.rede);
     mapa.setPaintProperty('etes', 'circle-color', n.ete);
     mapa.setPaintProperty('etes', 'circle-stroke-color', n.papel);
-    mapa.setPaintProperty('obra-previsto', 'line-color', n.executado);
+    mapa.setPaintProperty('obra-previsto', 'line-color', n.previsto);
     mapa.setPaintProperty('obra-andamento', 'line-color', n.destaque);
     mapa.setPaintProperty('obra-executado', 'line-color', n.executado);
     mapa.setPaintProperty('nomes', 'text-color', n.tinta2);
@@ -186,11 +186,11 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     <ul class="legenda__itens">
       <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--executado)" stroke-width="4" stroke-linecap="round"/></svg>Executado${obra ? `: ${esc(km(kmSit('executado')))}` : ''}</li>
       <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--destaque)" stroke-width="3" stroke-linecap="round"/></svg>Em andamento${obra ? `: ${esc(km(kmSit('andamento')))}` : ''}</li>
-      <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--executado)" stroke-width="2" stroke-dasharray="5 4"/></svg>Previsto${obra ? `: ${esc(km(kmSit('previsto')))}` : ''}</li>
+      <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--previsto)" stroke-width="2" stroke-dasharray="5 4"/></svg>Previsto${obra ? `: ${esc(km(kmSit('previsto')))}` : ''}</li>
       <li><svg width="28" height="12" aria-hidden="true"><line x1="1" y1="6" x2="27" y2="6" style="stroke:var(--rede-existente)" stroke-width="2" stroke-linecap="round"/></svg>Rede que já existia antes da universalização</li>
       <li><svg width="28" height="16" aria-hidden="true"><circle cx="14" cy="8" r="6" style="fill:var(--petroleo-ete);stroke:var(--papel)" stroke-width="2"/></svg>Estação de tratamento de esgoto (ETE)</li>
     </ul>
-    <p class="secao__nota">A situação de cada trecho é a marcada pela concessionária no projeto do painel e costuma vir atrás da medição da obra. Bairros em cinza mais escuro não tiveram rede informada nas planilhas.</p>`;
+    <p class="secao__nota">A situação de cada trecho é a marcada pela concessionária no projeto do painel e costuma vir atrás da medição da obra. Bairros em azul mais escuro não tiveram rede informada nas planilhas.</p>`;
 
   // ranking clicável: o mesmo dado do mapa, acessível por teclado e leitor de tela
   ranking.replaceChildren();

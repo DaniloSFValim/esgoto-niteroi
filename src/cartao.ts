@@ -37,20 +37,21 @@ export async function desenharCartao(d: DadosCartao): Promise<Blob> {
   tela.width = W; tela.height = H;
   const ctx = tela.getContext('2d')!;
   // cores fixas do modo claro: a imagem sai igual em qualquer aparelho
-  const papel = '#ffffff', tinta = '#142826', tinta2 = '#4a5d5b', petroleo = '#0d3b3a', exec = '#008f84';
+  // planta azul, como a abertura da página: obra executada em amarelo, prevista em branco tracejado
+  const papel = '#143f78', tinta = '#ffffff', tinta2 = '#c6d2e6', petroleo = '#ffffff', exec = '#ffd23f';
 
   ctx.fillStyle = papel;
   ctx.fillRect(0, 0, W, H);
   // papel milimetrado
   for (let x = 0; x <= W; x += 24) {
-    ctx.fillStyle = x % 120 === 0 ? 'rgba(13,59,58,0.085)' : 'rgba(13,59,58,0.045)';
+    ctx.fillStyle = x % 120 === 0 ? 'rgba(255,255,255,0.11)' : 'rgba(255,255,255,0.05)';
     ctx.fillRect(x, 0, 1, H);
   }
   for (let y = 0; y <= H; y += 24) {
-    ctx.fillStyle = y % 120 === 0 ? 'rgba(13,59,58,0.085)' : 'rgba(13,59,58,0.045)';
+    ctx.fillStyle = y % 120 === 0 ? 'rgba(255,255,255,0.11)' : 'rgba(255,255,255,0.05)';
     ctx.fillRect(0, y, W, 1);
   }
-  ctx.fillStyle = petroleo;
+  ctx.fillStyle = exec;
   ctx.fillRect(0, 0, W, 14);
 
   const M = 84;
@@ -70,10 +71,10 @@ export async function desenharCartao(d: DadosCartao): Promise<Blob> {
   ctx.font = '700 28px "Public Sans Variable", sans-serif';
   const ls = ctx.measureText(selo).width + 40;
   ctx.fillStyle = d.situacao === 'executado' ? exec : papel;
-  ctx.strokeStyle = exec; ctx.lineWidth = 3;
+  ctx.strokeStyle = d.situacao === 'executado' ? exec : '#ffffff'; ctx.lineWidth = 3;
   ctx.fillRect(M, 300, ls, 56);
   if (d.situacao === 'previsto') { ctx.setLineDash([12, 8]); ctx.strokeRect(M, 300, ls, 56); ctx.setLineDash([]); }
-  ctx.fillStyle = d.situacao === 'executado' ? '#ffffff' : petroleo;
+  ctx.fillStyle = d.situacao === 'executado' ? '#143f78' : '#ffffff';
   ctx.fillText(selo, M + 20, 338);
 
   // nome da rua, grande
@@ -92,7 +93,7 @@ export async function desenharCartao(d: DadosCartao): Promise<Blob> {
   // linha de esgoto com poços de visita
   y += 40;
   const x0 = M, x1 = W - M;
-  ctx.strokeStyle = exec; ctx.lineWidth = 12; ctx.lineCap = 'butt';
+  ctx.strokeStyle = d.situacao === 'executado' ? exec : '#ffffff'; ctx.lineWidth = 12; ctx.lineCap = 'butt';
   if (d.situacao === 'previsto') ctx.setLineDash([36, 22]);
   ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
   ctx.setLineDash([]);
@@ -100,7 +101,7 @@ export async function desenharCartao(d: DadosCartao): Promise<Blob> {
     const cx = x0 + ((x1 - x0) / 4) * i;
     ctx.beginPath(); ctx.arc(cx, y, 18, 0, Math.PI * 2);
     ctx.fillStyle = d.situacao === 'executado' ? exec : papel; ctx.fill();
-    ctx.lineWidth = 5; ctx.strokeStyle = d.situacao === 'executado' ? papel : exec; ctx.stroke();
+    ctx.lineWidth = 5; ctx.strokeStyle = d.situacao === 'executado' ? papel : '#ffffff'; ctx.stroke();
   }
 
   y += 100;
@@ -112,9 +113,9 @@ export async function desenharCartao(d: DadosCartao): Promise<Blob> {
   for (const l of quebrar(ctx, d.linha2, W - 2 * M).slice(0, 2)) { ctx.fillText(l, M, y); y += 50; }
 
   // rodapé
-  ctx.fillStyle = petroleo;
+  ctx.fillStyle = exec;
   ctx.fillRect(0, H - 150, W, 150);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#143f78';
   ctx.font = '700 36px "Archivo Variable", "Arial Narrow", sans-serif';
   ctx.fillText('Veja a sua rua:', M, H - 88);
   ctx.font = '400 32px "Public Sans Variable", sans-serif';

@@ -758,8 +758,9 @@ body { overflow-x: clip; }
 
 /* ---------- relatório em PDF (gerado por scripts/gerar_relatorio.mjs) */
 .relatorio { margin-top: 1.25rem; }
-.relatorio label { display: block; font-weight: 650; margin-bottom: 0.4rem; }
-.relatorio__linha { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: stretch; }
+.relatorio__titulo { font-weight: 700; margin: 0 0 0.5rem; }
+.relatorio__linha { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+.relatorio__campo { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.9rem; font-weight: 600; color: var(--tinta-2, inherit); max-width: 100%; }
 .relatorio select {
   min-height: 44px; padding: 0.55rem 2.2rem 0.55rem 0.8rem; font: inherit; color: var(--tinta); background: var(--papel, #fff);
   border: 1.5px solid currentColor; border-radius: 4px; max-width: 100%;

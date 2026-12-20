@@ -5,7 +5,7 @@
   "scripts": {
     "dados": "python3 -I scripts/gerar_dados.py",
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && node scripts/gerar_relatorio.mjs",
     "preview": "vite preview",
     "imagem": "node scripts/gerar_imagem.mjs",
     "relatorio": "node scripts/gerar_relatorio.mjs",
@@ -22,8 +22,11 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@fontsource/archivo-narrow": "^5.3.1",
+    "@fontsource/public-sans": "^5.3.1",
     "@playwright/test": "^1.63.0",
     "@types/geojson": "^7946.0.16",
+    "pdfmake": "^0.2.23",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "wrangler": "^4.176.0"

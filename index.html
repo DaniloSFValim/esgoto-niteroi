@@ -119,17 +119,24 @@
         <span>Quadro de quantidades, cada bacia em 2027, a lista completa de ruas, bairros, estações de tratamento e as notas sobre os dados.</span>
       </a>
       <form class="relatorio" data-relatorio action="/relatorio.pdf">
-        <label for="rel-periodo">Relatório em PDF</label>
+        <p class="relatorio__titulo">Relatório em PDF</p>
         <div class="relatorio__linha">
-          <select id="rel-periodo" name="periodo">
-            <option value="">Completo</option>
-            <option value="1m">Evolução no último mês</option>
-            <option value="3m">Evolução nos últimos 3 meses</option>
-            <option value="6m">Evolução nos últimos 6 meses</option>
-            <option value="12m">Evolução nos últimos 12 meses</option>
-            <option value="inicio">Evolução desde o início (set/2025)</option>
-          </select>
-          <a class="baixar-pdf" href="/relatorio.pdf" download="universalizacao-saneamento-niteroi.pdf">Baixar PDF</a>
+          <label class="relatorio__campo">Conteúdo
+            <select name="tipo" id="rel-periodo-tipo">
+              <option value="completo">Completo, com todas as informações</option>
+              <option value="evolucao">Só a evolução no período</option>
+            </select>
+          </label>
+          <label class="relatorio__campo">Período
+            <select name="periodo" id="rel-periodo">
+              <option value="inicio">Desde o início (set/2025)</option>
+              <option value="12m">Últimos 12 meses</option>
+              <option value="6m">Últimos 6 meses</option>
+              <option value="3m">Últimos 3 meses</option>
+              <option value="1m">Último mês</option>
+            </select>
+          </label>
+          <a class="baixar-pdf" href="/relatorio-completo-inicio.pdf" download="universalizacao-saneamento-niteroi-completo-desde-o-inicio.pdf">Baixar PDF</a>
         </div>
       </form>
     </section>

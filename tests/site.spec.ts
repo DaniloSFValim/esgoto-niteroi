@@ -22,7 +22,7 @@ test('início: números do painel, frase do andamento e 2027', async ({ page }) 
   await expect(page.locator('a.mais')).toHaveAttribute('href', '/numeros');
   await expect(page.locator('.rodape')).toContainText('Contrato de Concessão nº 09/97');
   await expect(page.locator('.rodape')).toContainText('ION, Empresa de Infraestrutura e Obras de Niterói');
-  for (const arq of ['relatorio.pdf', 'relatorio-1m.pdf', 'relatorio-3m.pdf', 'relatorio-6m.pdf', 'relatorio-12m.pdf', 'relatorio-inicio.pdf']) {
+  for (const arq of ['relatorio.pdf', ...['1m', '3m', '6m', '12m', 'inicio'].flatMap((p) => [`relatorio-${p}.pdf`, `relatorio-completo-${p}.pdf`])]) {
     const pdf = await page.request.get(`/${arq}`);
     expect(pdf.ok(), arq).toBeTruthy();
     expect((await pdf.body()).subarray(0, 4).toString()).toBe('%PDF');
@@ -30,8 +30,10 @@ test('início: números do painel, frase do andamento e 2027', async ({ page }) 
   const csv = await page.request.get('/dados/historico-diario.csv');
   expect((await csv.text()).startsWith('data,bacia,rede_acumulada_m')).toBeTruthy();
   const rel = page.locator('[data-relatorio]');
-  await expect(rel.locator('a.baixar-pdf')).toHaveAttribute('href', '/relatorio.pdf');
-  await rel.locator('select').selectOption('3m');
+  await expect(rel.locator('a.baixar-pdf')).toHaveAttribute('href', '/relatorio-completo-inicio.pdf');
+  await rel.locator('select[name="periodo"]').selectOption('3m');
+  await expect(rel.locator('a.baixar-pdf')).toHaveAttribute('href', '/relatorio-completo-3m.pdf');
+  await rel.locator('select[name="tipo"]').selectOption('evolucao');
   await expect(rel.locator('a.baixar-pdf')).toHaveAttribute('href', '/relatorio-3m.pdf');
 });
 

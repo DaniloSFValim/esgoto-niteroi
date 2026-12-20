@@ -84,16 +84,17 @@ function gravarEstado(e: Estado) {
 // Relatório em PDF: o seletor só troca o arquivo do link (os PDFs são gerados todo dia junto com o painel).
 function seletorRelatorio() {
   document.querySelectorAll<HTMLFormElement>('[data-relatorio]').forEach((f) => {
-    const sel = f.querySelector('select')!;
+    const tipo = f.querySelector<HTMLSelectElement>('select[name="tipo"]')!;
+    const per = f.querySelector<HTMLSelectElement>('select[name="periodo"]')!;
     const link = f.querySelector<HTMLAnchorElement>('a.baixar-pdf')!;
+    const NOMES: Record<string, string> = { inicio: 'desde-o-inicio', '12m': 'ultimos-12-meses', '6m': 'ultimos-6-meses', '3m': 'ultimos-3-meses', '1m': 'ultimo-mes' };
     const aplicar = () => {
-      const p = sel.value;
-      link.href = p ? `/relatorio-${p}.pdf` : '/relatorio.pdf';
-      link.download = !p ? 'universalizacao-saneamento-niteroi.pdf'
-        : p === 'inicio' ? 'universalizacao-saneamento-niteroi-desde-o-inicio.pdf'
-        : `universalizacao-saneamento-niteroi-ultimos-${p.replace('m', '-meses').replace('1-meses', '1-mes')}.pdf`;
+      const completo = tipo.value === 'completo';
+      link.href = `/relatorio-${completo ? 'completo-' : ''}${per.value}.pdf`;
+      link.download = `universalizacao-saneamento-niteroi-${completo ? 'completo' : 'evolucao'}-${NOMES[per.value]}.pdf`;
     };
-    sel.addEventListener('change', aplicar);
+    tipo.addEventListener('change', aplicar);
+    per.addEventListener('change', aplicar);
     f.addEventListener('submit', (e) => e.preventDefault());
     aplicar();
   });

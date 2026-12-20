@@ -5,3 +5,6 @@ test-results
 playwright-report
 .wrangler
 __pycache__/
+
+# relatórios em PDF: gerados no build (npm run build), não ficam no repositório
+public/relatorio*.pdf

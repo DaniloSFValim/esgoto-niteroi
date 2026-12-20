@@ -46,7 +46,6 @@ jobs:
           npx playwright install --with-deps chromium
           npx playwright test
           npm run imagem
-          npm run relatorio
         env:
           CI: true
       - name: Gravar na main
@@ -54,6 +53,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/dados/painel.json public/dados/painel-rede-mensal.csv public/dados/obra.geojson public/dados/historico-diario.csv historico public/og.png public/relatorio*.pdf
+          git add public/dados/painel.json public/dados/painel-rede-mensal.csv public/dados/obra.geojson public/dados/historico-diario.csv historico public/og.png
           git commit -m "Dados do painel da concessionária em $(python3 -c 'import json;print(json.load(open("public/dados/painel.json"))["atualizado_em"][:10])')"
           git push

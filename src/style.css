@@ -523,7 +523,7 @@ section[id] { scroll-margin-top: 5.5rem; }
 /* "Perto de mim": botão com texto sobre o mapa */
 .abertura__mapa { position: relative; }
 .perto {
-  position: absolute; left: 12px; bottom: 34px; z-index: 2; display: inline-flex; align-items: center; gap: 0.45rem;
+  position: absolute; left: 12px; bottom: 44px; z-index: 2; display: inline-flex; align-items: center; gap: 0.45rem;
   font: inherit; font-size: 0.95rem; font-weight: 700; padding: 0.6rem 1rem; border-radius: 999px; cursor: pointer;
   border: 0; background: var(--sinal); color: #0f1e33; box-shadow: 0 4px 14px rgb(4 18 40 / 0.45); transition: transform 0.15s, filter 0.2s;
 }
@@ -541,7 +541,7 @@ section[id] { scroll-margin-top: 5.5rem; }
 @media (max-width: 640px) {
   .topo { gap: 0.4rem; padding-top: 0.55rem; padding-bottom: 0.4rem; }
   .topo__setor { display: none; }
-  .topo__nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; gap: 1.2rem; scrollbar-width: none; white-space: nowrap; }
+  .topo__nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; gap: 0.9rem; font-size: 0.88rem; scrollbar-width: none; white-space: nowrap; }
   .topo__nav::-webkit-scrollbar { display: none; }
 }
 /* ------------------------------------------------------------ acabamento: movimento */
@@ -557,21 +557,13 @@ section[id] { scroll-margin-top: 5.5rem; }
 .achado:hover { background: rgb(255 255 255 / 0.13); }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* entradas ao rolar, ligadas à própria rolagem (sem script); navegador sem suporte mostra tudo parado */
-  @supports (animation-timeline: view()) {
-    .secao__cab, .grafico, .corrida__controle, .mais, .tabela, .ranking {
-      animation: revela linear both; animation-timeline: view(); animation-range: entry 0% cover 30%;
-    }
-    .barras__barra, .ranking .barra {
-      transform-origin: left; animation: cresce linear both; animation-timeline: view(); animation-range: entry 10% cover 50%;
-    }
-  }
+  /* entradas ao rolar: uma vez só (script marca .visto); o que nunca chega ao meio da tela não fica apagado */
+  .js .revela { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease-out, transform 0.6s cubic-bezier(.2,.8,.2,1); }
+  .js .revela.visto { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
 }
-@keyframes revela { from { opacity: 0; transform: translateY(28px); } }
-@keyframes cresce { from { transform: scaleX(0); } }
 
 /* legenda que filtra: bacias e camadas */
 .legenda__titulo { margin: 0.9rem 0 0.4rem; font-weight: 650; }
@@ -628,7 +620,7 @@ section[id] { scroll-margin-top: 5.5rem; }
 .filtros-botao, .legenda__folha-cab { display: none; }
 @media (max-width: 900px) {
   .filtros-botao {
-    position: absolute; right: 12px; bottom: 34px; z-index: 2; display: inline-flex; align-items: center; gap: 0.45rem;
+    position: absolute; right: 12px; bottom: 44px; z-index: 2; display: inline-flex; align-items: center; gap: 0.45rem;
     font: inherit; font-size: 0.95rem; font-weight: 700; padding: 0.6rem 1rem; border-radius: 999px; cursor: pointer;
     border: 1.5px solid #ffffff; background: var(--planta); color: #ffffff; box-shadow: 0 4px 14px rgb(4 18 40 / 0.45);
   }
@@ -654,7 +646,7 @@ section[id] { scroll-margin-top: 5.5rem; }
 
 /* cartão da rua sobre o mapa */
 .rua-card {
-  position: absolute; left: 12px; right: 12px; bottom: 34px; z-index: 3; max-width: 26rem;
+  position: absolute; left: 12px; right: 12px; bottom: 44px; z-index: 3; max-width: 26rem;
   display: grid; gap: 0.15rem; padding: 0.85rem 2.6rem 0.85rem 1rem; border-radius: 8px;
   background: #ffffff; color: #0f1e33; box-shadow: 0 8px 26px rgb(4 18 40 / 0.45);
   border-left: 5px solid var(--sinal); animation: aparece 0.45s cubic-bezier(.2,.8,.2,1) both;
@@ -779,3 +771,44 @@ body { overflow-x: clip; }
 .baixar-pdf:hover { filter: brightness(1.12); }
 .baixar-pdf:active { transform: translateY(1px); }
 .baixar-pdf:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
+
+/* ---------- informação ao passar o ponteiro sobre o mapa */
+.dica-mapa {
+  position: absolute; z-index: 5; pointer-events: none; max-width: 17rem;
+  padding: 0.5rem 0.7rem; border-radius: 6px; background: #ffffff; color: #0f1e33;
+  font-size: 0.85rem; line-height: 1.35; box-shadow: 0 6px 18px rgb(4 18 40 / 0.4);
+  opacity: 0; transition: opacity 0.08s;
+}
+.dica-mapa.visivel { opacity: 1; }
+.dica-mapa strong { display: block; font-size: 0.95rem; }
+.dica-mapa small { display: block; color: #4b5a70; margin-top: 0.15rem; }
+.dica-mapa .popup__marca { display: inline-block; vertical-align: middle; margin-right: 0.4rem; width: 18px; }
+
+/* ---------- ruas do bairro escolhido, num cartão sobre o mapa */
+.bairro-card {
+  position: absolute; left: 12px; top: 12px; max-height: calc(100% - 60px); z-index: 4; width: min(22rem, calc(100% - 24px));
+  display: flex; flex-direction: column; border-radius: 8px; overflow: hidden;
+  background: #ffffff; color: #0f1e33; box-shadow: 0 8px 26px rgb(4 18 40 / 0.45);
+  border-top: 5px solid var(--sinal); animation: aparece 0.35s cubic-bezier(.2,.8,.2,1) both;
+}
+.bairro-card__cab { padding: 0.8rem 2.8rem 0.6rem 1rem; border-bottom: 1px solid #e3e8f0; position: relative; }
+.bairro-card__cab h3 { margin: 0; font-size: 1.1rem; }
+.bairro-card__cab p { margin: 0.15rem 0 0; font-size: 0.85rem; color: #4b5a70; }
+.bairro-card ul { list-style: none; margin: 0; padding: 0.25rem 0; overflow: auto; flex: 1; overscroll-behavior: contain; }
+.bairro-card li button {
+  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0.1rem 0.75rem; text-align: left;
+  font: inherit; font-size: 0.9rem; color: inherit; background: none; border: 0; padding: 0.5rem 1rem; cursor: pointer;
+}
+.bairro-card li button:hover, .bairro-card li button:focus-visible { background: #eef3fb; }
+.bairro-card li button span:nth-child(2) { font-variant-numeric: tabular-nums; color: #4b5a70; white-space: nowrap; }
+.bairro-card li button small { grid-column: 1 / -1; color: #4b5a70; font-size: 0.8rem; }
+.bairro-card__pe { padding: 0.6rem 1rem; border-top: 1px solid #e3e8f0; font-size: 0.85rem; }
+.bairro-card__pe a { color: #143f78; font-weight: 650; }
+.bairro-card .rua-card__fechar { top: 0.45rem; }
+.com-bairro .perto, .com-bairro .filtros-botao { display: none; }
+@media (max-width: 900px) { .bairro-card { top: auto; bottom: 44px; max-height: 46%; width: auto; right: 12px; } }
+.popup small { display: block; margin-top: 0.15rem; color: #4b5a70; font-size: 0.82rem; }
+.popup strong .popup__marca { display: inline-block; vertical-align: middle; margin-right: 0.4rem; width: 18px; }
+
+.nav-curto { display: none; }
+@media (max-width: 640px) { .nav-longo { display: none; } .nav-curto { display: inline; } }

@@ -19,7 +19,9 @@ test('início: números do painel, frase do andamento e 2027', async ({ page }) 
   await expect(page.locator('#frase-2027')).toContainText('6.424 ligações');
   await expect(page.locator('body')).not.toContainText(/of[íi]cio|anexo/i);
   await expect(page.locator('.rodape')).toContainText('Desenvolvido por Danilo Valim');
-  await expect(page.locator('a.mais')).toHaveAttribute('href', '/numeros');
+  // o relatório em PDF fica só na página de números, não embaixo de cada parte do início
+  await expect(page.locator('[data-relatorio]')).toHaveCount(0);
+  await expect(page.locator('#ano2027 .parte__seguir a')).toHaveAttribute('href', '/numeros');
   await expect(page.locator('.rodape')).toContainText('Contrato de Concessão nº 09/97');
   await expect(page.locator('.rodape')).toContainText('ION, Empresa de Infraestrutura e Obras de Niterói');
   for (const arq of ['relatorio.pdf', ...['1m', '3m', '6m', '12m', 'inicio'].flatMap((p) => [`relatorio-${p}.pdf`, `relatorio-completo-${p}.pdf`])]) {
@@ -29,7 +31,9 @@ test('início: números do painel, frase do andamento e 2027', async ({ page }) 
   }
   const csv = await page.request.get('/dados/historico-diario.csv');
   expect((await csv.text()).startsWith('data,bacia,rede_acumulada_m')).toBeTruthy();
+  await page.goto('/numeros');
   const rel = page.locator('[data-relatorio]');
+  await expect(rel).toHaveCount(1);
   await expect(rel.locator('a.baixar-pdf')).toHaveAttribute('href', '/relatorio-completo-inicio.pdf');
   await rel.locator('select[name="periodo"]').selectOption('3m');
   await expect(rel.locator('a.baixar-pdf')).toHaveAttribute('href', '/relatorio-completo-3m.pdf');
@@ -78,6 +82,38 @@ test('mapa mostra o traçado do projeto com a situação dos trechos', async ({ 
   await page.goto('/#mapa');
   await expect(page.locator('#legenda-mapa')).toContainText('Executado', { timeout: 20_000 });
   await expect(page.locator('#legenda-mapa')).toContainText('Previsto');
+});
+
+test('mapa: "Ver as ruas deste bairro" abre o cartão com as ruas e cada rua acende no mapa', async ({ page }) => {
+  await page.goto('/#mapa');
+  await expect(page.locator('#legenda-mapa')).toContainText('Executado', { timeout: 20_000 });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('ver-bairro', { detail: 'Engenhoca' })));
+  const card = page.locator('.bairro-card');
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card.locator('h3')).toHaveText('Engenhoca');
+  expect(await card.locator('li button').count()).toBeGreaterThan(3);
+  await card.locator('li button').first().click();
+  await expect(page.locator('.rua-card')).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await page.locator('.rua-card__voltar').click();
+  await expect(page.locator('.bairro-card')).toBeVisible();
+  await page.locator('.bairro-card .rua-card__fechar').click();
+  await expect(page.locator('.bairro-card')).toHaveCount(0);
+});
+
+test('mapa: passar o ponteiro mostra o que há embaixo', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'celular não tem ponteiro');
+  await page.goto('/#mapa');
+  await expect(page.locator('#legenda-mapa')).toContainText('Executado', { timeout: 20_000 });
+  await page.waitForTimeout(3000);
+  const caixa = (await page.locator('#mapa-tela canvas').boundingBox())!;
+  // varre uma faixa do mapa até a dica aparecer
+  for (let k = 0; k < 30 && !(await page.locator('.dica-mapa.visivel').count()); k++) {
+    await page.mouse.move(caixa.x + caixa.width * (0.25 + k * 0.02), caixa.y + caixa.height * 0.45);
+    await page.waitForTimeout(80);
+  }
+  await expect(page.locator('.dica-mapa.visivel strong')).not.toBeEmpty();
 });
 
 test('início: perto de mim resume a obra em volta', async ({ page, context }) => {

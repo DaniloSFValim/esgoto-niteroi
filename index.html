@@ -33,7 +33,7 @@
       <a href="#rua">Sua rua</a>
       <a href="#andamento">Andamento</a>
       <a href="#ano2027">2027</a>
-      <a href="/numeros">Todos os números</a>
+      <a href="/numeros"><span class="nav-longo">Todos os números</span><span class="nav-curto">Números</span></a>
     </nav>
   </header>
 
@@ -113,33 +113,6 @@
       <p class="secao__nota">Cronograma enviado pela concessionária. O planejamento pode mudar durante a obra.</p>
     </section>
 
-    <section class="secao secao--mais" aria-labelledby="mais-titulo">
-      <a class="mais" href="/numeros">
-        <span id="mais-titulo" class="mais__titulo">Todos os números</span>
-        <span>Quadro de quantidades, cada bacia em 2027, a lista completa de ruas, bairros, estações de tratamento e as notas sobre os dados.</span>
-      </a>
-      <form class="relatorio" data-relatorio action="/relatorio.pdf">
-        <p class="relatorio__titulo">Relatório em PDF</p>
-        <div class="relatorio__linha">
-          <label class="relatorio__campo">Conteúdo
-            <select name="tipo" id="rel-periodo-tipo">
-              <option value="completo">Completo, com todas as informações</option>
-              <option value="evolucao">Só a evolução no período</option>
-            </select>
-          </label>
-          <label class="relatorio__campo">Período
-            <select name="periodo" id="rel-periodo">
-              <option value="inicio">Desde o início (set/2025)</option>
-              <option value="12m">Últimos 12 meses</option>
-              <option value="6m">Últimos 6 meses</option>
-              <option value="3m">Últimos 3 meses</option>
-              <option value="1m">Último mês</option>
-            </select>
-          </label>
-          <a class="baixar-pdf" href="/relatorio-completo-inicio.pdf" download="universalizacao-saneamento-niteroi-completo-desde-o-inicio.pdf">Baixar PDF</a>
-        </div>
-      </form>
-    </section>
   </main>
 
   <footer class="rodape">

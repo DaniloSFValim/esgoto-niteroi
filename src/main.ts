@@ -189,6 +189,27 @@ async function iniciar() {
 
   /* ---------- início: sua rua e 2027 */
   if (tem('busca-rapida')) buscaRapida(d);
+  // início: "Ver as ruas deste bairro" no mapa abre um cartão com as ruas, sobre o próprio mapa
+  if (tem('mapa-tela') && !tem('tabela-ruas')) {
+    window.addEventListener('ver-bairro', async (e) => {
+      const bairro = (e as CustomEvent<string>).detail;
+      // a planilha repete o logradouro quando muda o tipo (rua, condomínio): uma linha por nome
+      const por = new Map<string, { rede: number; lig: number }>();
+      for (const i of d.ano1.itens) if (i.bairro === bairro) {
+        const v = por.get(i.logradouro) ?? { rede: 0, lig: 0 };
+        v.rede += i.rede_m ?? 0; v.lig += i.ligacoes ?? 0;
+        por.set(i.logradouro, v);
+      }
+      const ruas = [...por.entries()].sort((a, b) => b[1].rede - a[1].rede || a[0].localeCompare(b[0], 'pt-BR'));
+      const m = await import('./mapa');
+      await m.mostrarRuasBairro(bairro, ruas.map(([nome, v]) => ({
+        nome,
+        valor: v.rede ? metros(v.rede) : v.lig ? `${inteiro(v.lig)} lig.` : 'sem quantidade',
+        selo: 'Rede instalada no primeiro ano',
+        texto: [v.rede ? `${metros(v.rede)} de rede` : '', v.lig ? `${inteiro(v.lig)} ${v.lig === 1 ? 'ligação' : 'ligações'}` : '', bairro].filter(Boolean).join(' · '),
+      })));
+    });
+  }
   if (tem('bacias-2027')) resumo2027(d);
 
   /* ---------- 2027 (números) */
@@ -645,6 +666,22 @@ function contarAoVer(raiz: ParentNode = document) {
   });
 }
 
+/** Blocos aparecem suavemente quando entram na tela, uma vez. Quem prefere menos movimento vê tudo parado. */
+function revelarAoRolar() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const alvos = [...document.querySelectorAll<HTMLElement>('.secao__cab, .secao .grafico, .corrida__controle, .tabela, .ranking, .calendario, .parte__seguir')];
+  const obs = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) { e.target.classList.add('visto'); obs.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -6% 0px' });
+  for (const el of alvos) {
+    // o que já está na tela ao abrir fica visível de imediato
+    if (el.getBoundingClientRect().top < innerHeight) continue;
+    el.classList.add('revela');
+    obs.observe(el);
+  }
+  document.documentElement.classList.add('js');
+}
+
 /** O menu marca a seção que está na tela. */
 function marcarSecaoAtual() {
   if (document.body.classList.contains('em-partes')) return; // o menu já marca a parte
@@ -660,6 +697,6 @@ function marcarSecaoAtual() {
   alvos.forEach((s) => obs.observe(s));
 }
 
-iniciar().then(() => { contarAoVer(); marcarSecaoAtual(); }).catch(() => {
+iniciar().then(() => { contarAoVer(); marcarSecaoAtual(); revelarAoRolar(); }).catch(() => {
   $('conteudo').insertAdjacentHTML('afterbegin', '<p class="aviso" style="margin:1rem">Não foi possível carregar os dados. Recarregue a página em alguns instantes.</p>');
 });

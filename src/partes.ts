@@ -46,11 +46,12 @@ export function iniciarPartes() {
   // no fim de cada parte, um convite para a próxima
   partes.forEach((p, i) => {
     const prox = partes[i + 1];
-    if (!prox || p.id === 'mapa') return;
-    const nome = document.querySelector<HTMLAnchorElement>(`.topo__nav a[href="#${prox.id}"]`)?.textContent ?? '';
+    if (p.id === 'mapa') return;
+    const nome = prox ? document.querySelector<HTMLAnchorElement>(`.topo__nav a[href="#${prox.id}"]`)?.textContent ?? '' : 'Todos os números';
     const div = document.createElement('div');
     div.className = 'parte__seguir';
-    div.innerHTML = `<a href="#${prox.id}"><small>Continuar</small><strong>${nome}</strong></a>`;
+    // a última parte leva à página de números (tabelas, lista de ruas e o relatório em PDF)
+    div.innerHTML = `<a href="${prox ? `#${prox.id}` : '/numeros'}"><small>${prox ? 'Continuar' : 'Tabelas, ruas e relatório em PDF'}</small><strong>${nome}</strong></a>`;
     p.append(div);
   });
   aplicar(idDaParte(location.hash), false);

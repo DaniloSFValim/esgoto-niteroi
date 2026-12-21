@@ -62,6 +62,7 @@ export async function destacarRua(nome: string, bairro?: string | null, info?: {
   mapa.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 60, left: 40, right: 40, bottom: 170 }, maxZoom: 16.5, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2200 });
   // o cartão da rua vai junto para o mapa, com o caminho de volta à lista
   tela.querySelector('.rua-card')?.remove();
+  fecharRuasBairro(tela);
   if (info) {
     const card = document.createElement('div');
     card.className = 'rua-card';
@@ -74,6 +75,50 @@ export async function destacarRua(nome: string, bairro?: string | null, info?: {
     tela.classList.add('com-rua');
   }
   return true;
+}
+
+const caixaBairro = new Map<string, [[number, number], [number, number]]>();
+function fecharRuasBairro(tela: HTMLElement) {
+  tela.querySelector('.bairro-card')?.remove();
+  tela.classList.remove('com-bairro');
+}
+
+export type RuaDoBairro = { nome: string; valor: string; texto: string; selo: string };
+/** Cartão sobre o mapa com as ruas que receberam rede no bairro; cada rua acende no mapa. */
+export async function mostrarRuasBairro(bairro: string, ruas: RuaDoBairro[]) {
+  const { mapa, tela } = await mapaPronto;
+  fecharRuasBairro(tela);
+  tela.querySelector('.rua-card')?.remove();
+  tela.classList.remove('com-rua');
+  document.querySelectorAll('.maplibregl-popup').forEach((p) => p.remove());
+  const card = document.createElement('section');
+  card.className = 'bairro-card';
+  card.setAttribute('aria-label', `Ruas com rede instalada em ${bairro}`);
+  card.innerHTML = `<div class="bairro-card__cab"><h3>${esc(bairro)}</h3><p>${ruas.length ? `${ruas.length} ${ruas.length === 1 ? 'rua recebeu' : 'ruas receberam'} rede no primeiro ano. Escolha uma rua para vê-la no mapa.` : 'Nenhuma rua deste bairro na lista do primeiro ano.'}</p>
+    <button type="button" class="rua-card__fechar" aria-label="Fechar">×</button></div>
+    <ul>${ruas.map((r, i) => `<li><button type="button" data-i="${i}"><span>${esc(r.nome)}</span><span>${esc(r.valor)}</span></button></li>`).join('')}</ul>
+    <div class="bairro-card__pe"><a href="/numeros?bairro=${encodeURIComponent(bairro)}#ruas">Ver na lista completa</a></div>`;
+  card.querySelector('.rua-card__fechar')!.addEventListener('click', () => fecharRuasBairro(tela));
+  card.querySelector('ul')!.addEventListener('click', async (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-i]');
+    if (!b) return;
+    const r = ruas[Number(b.dataset.i)];
+    const ok = await destacarRua(r.nome, bairro, { selo: r.selo, texto: r.texto, voltar: () => { void mostrarRuasBairro(bairro, ruas); } });
+    if (!ok) { b.querySelector('span:nth-child(2)')!.textContent = 'fora do mapa de ruas'; b.disabled = true; }
+  });
+  card.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharRuasBairro(tela); });
+  tela.appendChild(card);
+  tela.classList.add('com-bairro');
+  (card.querySelector<HTMLElement>('ul button') ?? card.querySelector<HTMLElement>('.rua-card__fechar'))?.focus({ preventScroll: true } as FocusOptions);
+  // o bairro continua em destaque no mapa, enquadrado ao lado do cartão
+  if (mapa.getLayer('bairro-destaque')) mapa.setFilter('bairro-destaque', ['==', ['get', 'nome'], bairro]);
+  const caixa = caixaBairro.get(bairro);
+  if (caixa) {
+    const celular = matchMedia('(max-width: 900px)').matches;
+    const lado = card.offsetWidth + 40;
+    mapa.fitBounds(caixa, { padding: celular ? { top: Math.min(tela.clientHeight * 0.3, (tela.parentElement?.querySelector<HTMLElement>('h1')?.offsetHeight ?? 60) - 20), bottom: card.offsetHeight + 60, left: 30, right: 30 } : { top: 40, bottom: 40, left: lado, right: 40 },
+      maxZoom: 15.5, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200 });
+  }
 }
 
 export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, ranking?: HTMLElement | null, listaEtes?: HTMLElement | null) {
@@ -97,11 +142,20 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
     } else (c as unknown[]).forEach(varre);
   };
   geo.features.forEach((f) => varre((f.geometry as GeoJSON.Polygon).coordinates));
+  for (const f of geo.features) {
+    const pts = (f.geometry.type === 'Polygon' ? f.geometry.coordinates.flat() : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.flat(2) : []) as number[][];
+    if (!pts.length) continue;
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    caixaBairro.set(f.properties.nome, [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]]);
+  }
 
+  const titulo = tela.parentElement?.querySelector<HTMLElement>('h1');
+  const sobreposto = !!titulo && getComputedStyle(titulo).gridRow === getComputedStyle(tela).gridRow && matchMedia('(max-width: 900px)').matches;
+  const margemMapa = sobreposto ? { top: Math.min(titulo!.offsetHeight - 30, tela.clientHeight * 0.3), bottom: 90, left: 16, right: 16 } : 24;
   const mapa: Mapa = new maplibregl.Map({
     container: tela,
     bounds: [[o, s], [l, n]],
-    fitBoundsOptions: { padding: 24 },
+    fitBoundsOptions: { padding: margemMapa },
     maxBounds: [[o - 0.15, s - 0.1], [l + 0.15, n + 0.1]],
     attributionControl: { compact: true, customAttribution: 'Limites de bairros: Prefeitura de Niterói. Rede existente, ETEs e traçado da obra: Águas de Niterói. Logradouros: SIGeo, Prefeitura de Niterói' },
     cooperativeGestures: true,
@@ -454,8 +508,10 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
   const sel = legenda.querySelector<HTMLSelectElement>('#ir-para')!;
   if (![...sel.options].some((o) => o.value === est.lugar)) est.lugar = '';
   const vazio: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
-  const fc = (ts: Trecho[]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: SITS.map((s) => ({ type: 'Feature', properties: { situacao: s },
-    geometry: { type: 'MultiLineString', coordinates: ts.filter((t) => t.sit === s).map((t) => t.c) } })) });
+  // um trecho por feição: o ponteiro sobre a linha mostra bacia, bairro, comunidade e extensão daquele trecho
+  const fc = (ts: Trecho[]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: ts.map((t) => ({ type: 'Feature',
+    properties: { situacao: t.sit, bacia: t.bacia, bairro: t.bairro, m: Math.round(t.m), ...(t.com === undefined ? {} : { com: t.com ?? '' }) },
+    geometry: { type: 'LineString', coordinates: t.c } })) });
   quandoPronto(() => {
     mapa.addSource('obra-fora', { type: 'geojson', data: vazio });
     mapa.addLayer({ id: 'obra-fora', type: 'line', source: 'obra-fora', layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -623,6 +679,81 @@ export async function montarMapa(tela: HTMLElement, legenda: HTMLElement, rankin
       }
     });
   }
+
+  // ---------------------------------------------------------------- o que está sob o ponteiro
+  // Computador: uma dica segue o ponteiro (obra, estação, comunidade, rede antiga, rua, bairro).
+  // Toque: o toque num trecho da obra abre o mesmo conteúdo num popup.
+  const OBRA = ['obra-executado', 'obra-andamento', 'obra-previsto'];
+  const visivel = (id: string) => !!mapa.getLayer(id) && mapa.getLayoutProperty(id, 'visibility') !== 'none';
+  const sob = (pt: maplibregl.Point, ids: string[], folga = 5) => {
+    const ok = ids.filter(visivel);
+    return ok.length ? mapa.queryRenderedFeatures([[pt.x - folga, pt.y - folga], [pt.x + folga, pt.y + folga]], { layers: ok }) : [];
+  };
+  const metrosCurto = (v: number) => (v >= 1000 ? km(v) : `${inteiro(Math.max(10, Math.round(v / 10) * 10))} m`);
+  const htmlTrecho = (p: Record<string, unknown>) => {
+    const sit = String(p.situacao);
+    const onde = [p.bairro && `Bairro ${p.bairro}`, p.bacia && `bacia ${p.bacia}`].filter(Boolean).join(', ');
+    const com = p.com === undefined ? '' : `<small>Em comunidade${p.com ? `: ${esc(String(p.com))}` : ''}</small>`;
+    return `<strong><span class="popup__marca${sit === 'executado' ? ' popup__marca--feito' : ` popup__marca--${sit}`}"></span>${esc(NOME_SIT[sit] ?? sit)}</strong>`
+      + `${p.m ? `Trecho de ${esc(metrosCurto(Number(p.m)))}` : ''}${onde ? `<small>${esc(onde)}</small>` : ''}${com}`;
+  };
+  const htmlEm = (pt: maplibregl.Point): string | null => {
+    const e = sob(pt, ['etes'], 8)[0];
+    if (e) { const p = e.properties as PropsEte; return `<strong>${esc(p.nome)}</strong>Estação de tratamento${p.capacidade ? `<small>Capacidade: ${esc(p.capacidade)}</small>` : ''}`; }
+    const t = sob(pt, OBRA)[0];
+    if (t) return htmlTrecho(t.properties);
+    const cm = sob(pt, ['comunidades'], 0)[0];
+    if (cm) return `<strong>${esc((cm.properties.nome as string) || 'Comunidade sem nome no cadastro')}</strong>Comunidade<small>Delimitação da Prefeitura (SIGeo)</small>`;
+    if (sob(pt, ['rede'], 3).length) return '<strong>Rede que já existia</strong><small>Cadastro da concessionária anterior à universalização</small>';
+    const b = sob(pt, ['bairros'], 0)[0];
+    const rua = sob(pt, ['ruas-principal', 'ruas-coletora', 'ruas-local'], 3).find((f) => f.properties.n);
+    if (!b) return null;
+    const pb = parse(b.properties);
+    const ruaTxt = rua && mapa.getZoom() >= 13.5 ? `<small>${esc(String(rua.properties.n))}</small>` : '';
+    return pb.rede_m > 0
+      ? `<strong>${esc(pb.nome)}</strong>${esc(metros(pb.rede_m))} de rede no primeiro ano${ruaTxt}<small>Clique para ver as ruas</small>`
+      : `<strong>${esc(pb.nome)}</strong>Sem rede nova no primeiro ano${ruaTxt}`;
+  };
+  const dica = document.createElement('div');
+  dica.className = 'dica-mapa';
+  dica.setAttribute('aria-hidden', 'true');
+  tela.appendChild(dica);
+  const esconder = () => dica.classList.remove('visivel');
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let quadro = 0;
+    let arrastando = false;
+    mapa.on('dragstart', () => { arrastando = true; esconder(); });
+    mapa.on('dragend', () => { arrastando = false; });
+    mapa.on('zoomstart', esconder);
+    mapa.on('mousemove', (e) => {
+      if (arrastando) return;
+      cancelAnimationFrame(quadro);
+      quadro = requestAnimationFrame(() => {
+        const html = tela.querySelector('.maplibregl-popup') ? null : htmlEm(e.point);
+        mapa.getCanvas().style.cursor = html && !/Sem rede nova|Rede que já existia/.test(html) ? 'pointer' : '';
+        if (!html) return esconder();
+        if (dica.innerHTML !== html) dica.innerHTML = html;
+        const w = dica.offsetWidth, h = dica.offsetHeight;
+        const x = e.point.x + 16 + w > tela.clientWidth ? e.point.x - 16 - w : e.point.x + 16;
+        const y = Math.max(8, Math.min(e.point.y - h - 12, tela.clientHeight - h - 8));
+        dica.style.left = `${Math.max(8, x)}px`;
+        dica.style.top = `${y < 8 ? e.point.y + 16 : y}px`;
+        dica.classList.add('visivel');
+      });
+    });
+    mapa.getCanvas().addEventListener('mouseleave', () => { cancelAnimationFrame(quadro); esconder(); });
+    popup.on('open', esconder);
+  }
+  // clique (ou toque) num trecho: o mesmo conteúdo, num popup, com o caminho para as ruas do bairro
+  mapa.on('click', (e) => {
+    if (sob(e.point, ['etes'], 8).length) return;
+    const t = sob(e.point, OBRA, 8)[0];
+    if (!t) return;
+    const p = t.properties as Record<string, unknown>;
+    const b = p.bairro ? geo.features.find((f) => f.properties.nome === p.bairro) : undefined;
+    const botao = b && b.properties.rede_m > 0 ? `<button type="button" data-bairro="${esc(b.properties.nome)}">Ver as ruas de ${esc(b.properties.nome)}</button>` : '';
+    setTimeout(() => popup.setLngLat(e.lngLat).setHTML(`<div class="popup">${htmlTrecho(p)}${botao}</div>`).addTo(mapa), 0);
+  });
 
   // ranking clicável: o mesmo dado do mapa, acessível por teclado e leitor de tela
   ranking?.replaceChildren();

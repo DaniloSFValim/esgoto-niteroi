@@ -1,0 +1,626 @@
+{
+ "fonte": "Painel público da Águas de Niterói (Power BI)",
+ "link": "https://app.powerbi.com/view?r=eyJrIjoiMWVhMTI3MWQtZDJjMC00M2M0LTg1MGItNGQxMWM4NzgzZjVmIiwidCI6IjIyNWVlOTg5LTAzZmQtNDkyNy05ZjM4LWNiZjU1Y2YzMDZhZCJ9",
+ "atualizado_em": "2026-12-24T12:04Z",
+ "executado": {
+  "rede_m": 42317.4,
+  "ligacoes": 3861,
+  "recalque_m": 3103.8,
+  "elevatorias": 18
+ },
+ "previsto_programa": {
+  "rede_m": 244976.0,
+  "ligacoes": 19441,
+  "recalque_m": 29872.0,
+  "elevatorias": 87
+ },
+ "fim_previsto": "2028-12",
+ "por_bacia": [
+  {
+   "bacia": "Sapê",
+   "rede_m": 14468.9,
+   "ligacoes": 1102,
+   "recalque_m": 421.2,
+   "mensal": [
+    {
+     "mes": "2025-11",
+     "executado_m": 452.0
+    },
+    {
+     "mes": "2025-12",
+     "executado_m": 1343.0
+    },
+    {
+     "mes": "2026-01",
+     "executado_m": 1988.5
+    },
+    {
+     "mes": "2026-02",
+     "executado_m": 2863.9
+    },
+    {
+     "mes": "2026-03",
+     "executado_m": 3865.8
+    },
+    {
+     "mes": "2026-04",
+     "executado_m": 4351.5
+    },
+    {
+     "mes": "2026-05",
+     "executado_m": 5272.3
+    },
+    {
+     "mes": "2026-06",
+     "executado_m": 6684.7
+    },
+    {
+     "mes": "2026-07",
+     "executado_m": 8371.0
+    },
+    {
+     "mes": "2026-08",
+     "executado_m": 9365.3
+    },
+    {
+     "mes": "2026-09",
+     "executado_m": 11082.6
+    },
+    {
+     "mes": "2026-10",
+     "executado_m": 12358.4
+    },
+    {
+     "mes": "2026-11",
+     "executado_m": 13475.4
+    },
+    {
+     "mes": "2026-12",
+     "executado_m": 14468.9
+    }
+   ]
+  },
+  {
+   "bacia": "Icaraí",
+   "rede_m": 12223.9,
+   "ligacoes": 860,
+   "recalque_m": 1672.3,
+   "mensal": [
+    {
+     "mes": "2025-09",
+     "executado_m": 0.0
+    },
+    {
+     "mes": "2025-10",
+     "executado_m": 0.0
+    },
+    {
+     "mes": "2025-11",
+     "executado_m": 697.5
+    },
+    {
+     "mes": "2025-12",
+     "executado_m": 4440.0
+    },
+    {
+     "mes": "2026-01",
+     "executado_m": 5035.4
+    },
+    {
+     "mes": "2026-02",
+     "executado_m": 5780.9
+    },
+    {
+     "mes": "2026-03",
+     "executado_m": 6588.2
+    },
+    {
+     "mes": "2026-04",
+     "executado_m": 7504.0
+    },
+    {
+     "mes": "2026-05",
+     "executado_m": 8446.9
+    },
+    {
+     "mes": "2026-06",
+     "executado_m": 9039.1
+    },
+    {
+     "mes": "2026-07",
+     "executado_m": 9728.8
+    },
+    {
+     "mes": "2026-08",
+     "executado_m": 10612.3
+    },
+    {
+     "mes": "2026-09",
+     "executado_m": 11005.3
+    },
+    {
+     "mes": "2026-10",
+     "executado_m": 11571.9
+    },
+    {
+     "mes": "2026-11",
+     "executado_m": 11827.9
+    },
+    {
+     "mes": "2026-12",
+     "executado_m": 12223.9
+    }
+   ]
+  },
+  {
+   "bacia": "Barreto",
+   "rede_m": 8137.0,
+   "ligacoes": 680,
+   "recalque_m": 939.3,
+   "mensal": [
+    {
+     "mes": "2025-11",
+     "executado_m": 2094.0
+    },
+    {
+     "mes": "2025-12",
+     "executado_m": 2256.0
+    },
+    {
+     "mes": "2026-01",
+     "executado_m": 2340.0
+    },
+    {
+     "mes": "2026-02",
+     "executado_m": 2361.0
+    },
+    {
+     "mes": "2026-03",
+     "executado_m": 2657.7
+    },
+    {
+     "mes": "2026-04",
+     "executado_m": 3264.7
+    },
+    {
+     "mes": "2026-05",
+     "executado_m": 4104.8
+    },
+    {
+     "mes": "2026-06",
+     "executado_m": 4701.8
+    },
+    {
+     "mes": "2026-07",
+     "executado_m": 5248.9
+    },
+    {
+     "mes": "2026-08",
+     "executado_m": 5601.2
+    },
+    {
+     "mes": "2026-09",
+     "executado_m": 6006.2
+    },
+    {
+     "mes": "2026-10",
+     "executado_m": 7024.6
+    },
+    {
+     "mes": "2026-11",
+     "executado_m": 7812.7
+    },
+    {
+     "mes": "2026-12",
+     "executado_m": 8137.0
+    }
+   ]
+  },
+  {
+   "bacia": "Camboinhas",
+   "rede_m": 4965.0,
+   "ligacoes": 1053,
+   "recalque_m": null,
+   "mensal": [
+    {
+     "mes": "2025-12",
+     "executado_m": 2796.0
+    },
+    {
+     "mes": "2026-01",
+     "executado_m": 2849.0
+    },
+    {
+     "mes": "2026-02",
+     "executado_m": 2849.0
+    },
+    {
+     "mes": "2026-03",
+     "executado_m": 2849.0
+    },
+    {
+     "mes": "2026-04",
+     "executado_m": 2879.0
+    },
+    {
+     "mes": "2026-05",
+     "executado_m": 3058.0
+    },
+    {
+     "mes": "2026-06",
+     "executado_m": 3896.0
+    },
+    {
+     "mes": "2026-07",
+     "executado_m": 4064.0
+    },
+    {
+     "mes": "2026-08",
+     "executado_m": 4064.0
+    },
+    {
+     "mes": "2026-09",
+     "executado_m": 4122.0
+    },
+    {
+     "mes": "2026-10",
+     "executado_m": 4254.0
+    },
+    {
+     "mes": "2026-11",
+     "executado_m": 4265.0
+    },
+    {
+     "mes": "2026-12",
+     "executado_m": 4965.0
+    }
+   ]
+  },
+  {
+   "bacia": "Maria Paula",
+   "rede_m": 1243.5,
+   "ligacoes": 85,
+   "recalque_m": 0.0,
+   "mensal": [
+    {
+     "mes": "2026-08",
+     "executado_m": 694.3
+    },
+    {
+     "mes": "2026-09",
+     "executado_m": 694.3
+    },
+    {
+     "mes": "2026-10",
+     "executado_m": 695.0
+    },
+    {
+     "mes": "2026-11",
+     "executado_m": 939.4
+    },
+    {
+     "mes": "2026-12",
+     "executado_m": 1243.5
+    }
+   ]
+  },
+  {
+   "bacia": "Toque-Toque",
+   "rede_m": 836.3,
+   "ligacoes": 37,
+   "recalque_m": 71.0,
+   "mensal": [
+    {
+     "mes": "2026-04",
+     "executado_m": 111.0
+    },
+    {
+     "mes": "2026-05",
+     "executado_m": 165.0
+    },
+    {
+     "mes": "2026-06",
+     "executado_m": 165.0
+    },
+    {
+     "mes": "2026-07",
+     "executado_m": 165.0
+    },
+    {
+     "mes": "2026-08",
+     "executado_m": 165.0
+    },
+    {
+     "mes": "2026-09",
+     "executado_m": 216.2
+    },
+    {
+     "mes": "2026-10",
+     "executado_m": 263.0
+    },
+    {
+     "mes": "2026-11",
+     "executado_m": 599.3
+    },
+    {
+     "mes": "2026-12",
+     "executado_m": 836.3
+    }
+   ]
+  },
+  {
+   "bacia": "Itaipu",
+   "rede_m": 442.8,
+   "ligacoes": 44,
+   "recalque_m": null,
+   "mensal": [
+    {
+     "mes": "2025-09",
+     "executado_m": 46.0
+    },
+    {
+     "mes": "2025-10",
+     "executado_m": 46.0
+    },
+    {
+     "mes": "2025-11",
+     "executado_m": 46.0
+    },
+    {
+     "mes": "2025-12",
+     "executado_m": 146.8
+    },
+    {
+     "mes": "2026-01",
+     "executado_m": 146.8
+    },
+    {
+     "mes": "2026-02",
+     "executado_m": 146.8
+    },
+    {
+     "mes": "2026-03",
+     "executado_m": 146.8
+    },
+    {
+     "mes": "2026-04",
+     "executado_m": 146.8
+    },
+    {
+     "mes": "2026-05",
+     "executado_m": 146.8
+    },
+    {
+     "mes": "2026-06",
+     "executado_m": 236.8
+    },
+    {
+     "mes": "2026-07",
+     "executado_m": 316.8
+    },
+    {
+     "mes": "2026-08",
+     "executado_m": 316.8
+    },
+    {
+     "mes": "2026-09",
+     "executado_m": 316.8
+    },
+    {
+     "mes": "2026-10",
+     "executado_m": 316.8
+    },
+    {
+     "mes": "2026-11",
+     "executado_m": 442.8
+    },
+    {
+     "mes": "2026-12",
+     "executado_m": 442.8
+    }
+   ]
+  }
+ ],
+ "mensal": [
+  {
+   "mes": "2025-09",
+   "previsto_m": 0,
+   "executado_m": 46.0
+  },
+  {
+   "mes": "2025-10",
+   "previsto_m": 1632.0,
+   "executado_m": 46.0
+  },
+  {
+   "mes": "2025-11",
+   "previsto_m": 3264.0,
+   "executado_m": 3289.5
+  },
+  {
+   "mes": "2025-12",
+   "previsto_m": 4896.0,
+   "executado_m": 10981.8
+  },
+  {
+   "mes": "2026-01",
+   "previsto_m": 8860.8,
+   "executado_m": 12359.7
+  },
+  {
+   "mes": "2026-02",
+   "previsto_m": 12825.7,
+   "executado_m": 14001.6
+  },
+  {
+   "mes": "2026-03",
+   "previsto_m": 16790.5,
+   "executado_m": 16107.5
+  },
+  {
+   "mes": "2026-04",
+   "previsto_m": 20755.3,
+   "executado_m": 18257.0
+  },
+  {
+   "mes": "2026-05",
+   "previsto_m": 24720.1,
+   "executado_m": 21193.8
+  },
+  {
+   "mes": "2026-06",
+   "previsto_m": 28645.0,
+   "executado_m": 24723.4
+  },
+  {
+   "mes": "2026-07",
+   "previsto_m": 33530.0,
+   "executado_m": 27894.5
+  },
+  {
+   "mes": "2026-08",
+   "previsto_m": 38415.1,
+   "executado_m": 30818.9
+  },
+  {
+   "mes": "2026-09",
+   "previsto_m": 43703.7,
+   "executado_m": 33443.4
+  },
+  {
+   "mes": "2026-10",
+   "previsto_m": 48556.3,
+   "executado_m": 36483.7
+  },
+  {
+   "mes": "2026-11",
+   "previsto_m": 53816.9,
+   "executado_m": 39362.5
+  },
+  {
+   "mes": "2026-12",
+   "previsto_m": 59087.5,
+   "executado_m": 42317.4
+  },
+  {
+   "mes": "2027-01",
+   "previsto_m": 66285.5,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-02",
+   "previsto_m": 73483.6,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-03",
+   "previsto_m": 80681.6,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-04",
+   "previsto_m": 88853.3,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-05",
+   "previsto_m": 97024.9,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-06",
+   "previsto_m": 105286.6,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-07",
+   "previsto_m": 112710.2,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-08",
+   "previsto_m": 120133.9,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-09",
+   "previsto_m": 127557.5,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-10",
+   "previsto_m": 134981.2,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-11",
+   "previsto_m": 142404.8,
+   "executado_m": null
+  },
+  {
+   "mes": "2027-12",
+   "previsto_m": 149828.5,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-01",
+   "previsto_m": 157757.4,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-02",
+   "previsto_m": 165686.4,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-03",
+   "previsto_m": 173615.4,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-04",
+   "previsto_m": 181544.3,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-05",
+   "previsto_m": 189473.3,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-06",
+   "previsto_m": 197402.2,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-07",
+   "previsto_m": 205331.2,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-08",
+   "previsto_m": 213260.2,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-09",
+   "previsto_m": 221189.1,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-10",
+   "previsto_m": 229118.1,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-11",
+   "previsto_m": 237047.0,
+   "executado_m": null
+  },
+  {
+   "mes": "2028-12",
+   "previsto_m": 244976.0,
+   "executado_m": null
+  }
+ ]
+}
